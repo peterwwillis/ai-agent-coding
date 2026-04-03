@@ -17,6 +17,7 @@ RESTART_TARGET := restart
 RUN_TARGET := run
 SHELL_TARGET := shell
 PS_TARGET := ps
+UPDATE_TARGET := update
 BUILD_TARGET := build
 NETWORK_TARGET := network
 
@@ -24,9 +25,13 @@ NETWORK_TARGET := network
 -include Makefile.inc
 export DOCKER_NETWORK_NAME DOCKER_CONTAINER_NAME DOCKER_BUILD_CONTEXT DOCKER_COMPOSE_FILE
 
+ifeq ($(DEBUG),1)
+	DOCKER_ARGS += --debug
+endif
+
 # Set docker context if specified
 ifneq ($(DOCKER_CONTEXT),)
-	DOCKER_ARGS := -c $(DOCKER_CONTEXT)
+	DOCKER_ARGS += -c $(DOCKER_CONTEXT)
 endif
 
 # Add docker compose file arg if specified
@@ -91,6 +96,20 @@ ps: $(UP_TARGET)
 logs: $(UP_TARGET)
 	docker $(DOCKER_ARGS) compose $(DOCKER_COMPOSE_ARGS) logs -f $(DOCKER_COMPOSE_LOGS_ARGS)
 
+# Use 'yq' to get the container image names and 'docker pull' them
+update:
+	@if [ -n "$(DOCKER_COMPOSE_FILE)" ] ; then \
+		composefile="$(DOCKER_COMPOSE_FILE)" ; \
+	elif [ -e docker-compose.yaml ] ; then \
+		composefile="docker-compose.yaml" ; \
+	else \
+		echo "ERROR: please set DOCKER_COMPOSE_FILE" ; exit 1 ; \
+	fi ; \
+	imgnames="$$( yq .services.*.image "$$composefile" )" ; \
+	[ -n "$$imgnames" ] || { echo "ERROR: no imagenames found!" ; exit 1 ; } ; \
+	for img in $$imgnames ; do \
+		docker $(DOCKER_ARGS) pull "$$img"; \
+	done
 
 build:
 	docker $(DOCKER_ARGS) compose $(DOCKER_COMPOSE_ARGS) build $(DOCKER_COMPOSE_BUILD_ARGS)

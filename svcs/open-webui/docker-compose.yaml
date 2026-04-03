@@ -9,6 +9,7 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - open-webui:/app/backend/data
+      - ~/aia1/svcs/openwebui/data/webui.db:/app/backend/data/webui.db
     environment:
       # NOTE! It's VERY IMPORTANT TO GET CORS_ALLOW_ORIGIN RIGHT!
       # If you do not, your requests to remote OpenAI API servers will be sent (and charged to you),
@@ -22,6 +23,11 @@ services:
       - OLLAMA_BASE_URL=http://host.docker.internal:11434
       - ENABLE_RAG_WEB_SEARCH=true
       - RAG_WEB_SEARCH_ENGINE=searxng
+      - RAG_WEB_SEARCH_RESULT_COUNT=3
+      - RAG_WEB_LOADER_CONCURRENT_REQUESTS=10
+      - RAG_WEB_SEARCH_CONCURRENT_REQUESTS=10
+      - "SEARXNG_QUERY_URL=http://searxng:8080/search?q=<query>"
+      - "PLAYWRIGHT_WS_URI=ws://playwright:3000"
     networks:
       - ai-agent-lab
 

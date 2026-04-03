@@ -1,17 +1,26 @@
 services:
   searxng:
-    image: searxng/searxng
+    image: searxng/searxng:latest
     container_name: ${DOCKER_CONTAINER_NAME}
     restart: always
     #ports:
     #  - "18888:8080"
     volumes:
       - ~/aia1/svcs/searxng:/etc/searxng:ro
+      - searxng-data:/var/cache/searxng:rw
     environment:
       - SEARXNG_SECRET=password
       - SEARXNG_BASE_URL=https://thinkpaddy.local/searxng/
     networks:
       - ai-agent-lab
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+
+volumes:
+  searxng-data:
 
 networks:
   ai-agent-lab:

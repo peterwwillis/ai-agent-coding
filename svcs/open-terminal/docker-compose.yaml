@@ -1,0 +1,27 @@
+services:
+  open-terminal:
+    # 3 tags available: latest (big), slim (medium), alpine (small)
+    image: ghcr.io/open-webui/open-terminal:latest
+    container_name: ${DOCKER_CONTAINER_NAME}
+    restart: always
+    #ports:
+    #  - "8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - open-terminal:/home/user 
+      - ~/aia1:/home/user/aia1
+      - ~/git:/home/user/git:ro
+    environment:
+      #- GLOBAL_LOG_LEVEL=DEBUG
+      - "OPEN_TERMINAL_API_KEY=your-secret-key"
+    networks:
+      - ai-agent-lab
+
+volumes:
+  open-terminal:
+
+networks:
+  ai-agent-lab:
+    external: true
+    name: ai-agent-lab
