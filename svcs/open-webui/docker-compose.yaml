@@ -20,14 +20,20 @@ services:
       - ENABLE_LOGIN_FORM=true
       - WEBUI_AUTH=True
       #- GLOBAL_LOG_LEVEL=DEBUG
-      - OLLAMA_BASE_URL=http://host.docker.internal:11434
-      - ENABLE_RAG_WEB_SEARCH=true
-      - RAG_WEB_SEARCH_ENGINE=searxng
-      - RAG_WEB_SEARCH_RESULT_COUNT=3
-      - RAG_WEB_LOADER_CONCURRENT_REQUESTS=10
-      - RAG_WEB_SEARCH_CONCURRENT_REQUESTS=10
+      - ENABLE_OLLAMA_API=true
+      - OLLAMA_API_BASE_URL=http://host.docker.internal:11434
+      - ENABLE_CODE_INTERPRETER=true
+      - ENABLE_NOTES=true
+      - ENABLE_WEB_SEARCH=true
+      - WEB_SEARCH_ENGINE=searxng
+      - WEB_SEARCH_RESULT_COUNT=6
+      - WEB_SEARCH_CONCURRENT_REQUESTS=10
+      - WEB_LOADER_ENGINE=playwright
+      - WEB_LOADER_CONCURRENT_REQUESTS=10
       - "SEARXNG_QUERY_URL=http://searxng:8080/search?q=<query>"
       - "PLAYWRIGHT_WS_URI=ws://playwright:3000"
+      - RAG_SYSTEM_CONTEXT=true
+      - ENABLE_QUERIES_CACHE=true
     networks:
       - ai-agent-lab
 
