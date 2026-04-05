@@ -152,7 +152,7 @@ download_artifact() {
     local name="$1"
     local url="https://github.com/$ORG/$REPO/releases/download/$TAG/$name"
     local tmpname=".$name.tmp"
-    if curl -L -o "$WORK_DIR/$tmpname" "$url" 2>/dev/null; then
+    if curl -fsSL -o "$WORK_DIR/$tmpname" "$url" 2>/dev/null; then
         mv "$WORK_DIR/$tmpname" "$WORK_DIR/$name"
         echo "$name"
         return 0
