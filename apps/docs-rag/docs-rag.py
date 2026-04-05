@@ -615,6 +615,8 @@ def cmd_ingest(args) -> None:
                 doc_id = f"man:{page_name}.{section}/{sec_name}/{ci}"
                 if doc_id in existing_ids and not args.force:
                     continue
+                if doc_id in ids_b:
+                    continue
                 try:
                     embedding = get_embedding(chunk, embed_model, ollama_base)
                 except Exception as exc:
@@ -659,6 +661,8 @@ def cmd_ingest(args) -> None:
                 doc_id = f"doc:{pkg}/{path.name}/{ci}"
                 if doc_id in existing_ids and not args.force:
                     continue
+                if doc_id in ids_b:
+                    continue
                 try:
                     embedding = get_embedding(chunk, embed_model, ollama_base)
                 except Exception as exc:
@@ -701,6 +705,8 @@ def cmd_ingest(args) -> None:
                     continue
                 doc_id = f"info:{page_name}/{ci}"
                 if doc_id in existing_ids and not args.force:
+                    continue
+                if doc_id in ids_b:
                     continue
                 try:
                     embedding = get_embedding(chunk, embed_model, ollama_base)
