@@ -53,6 +53,7 @@ poetry run ./docs-rag.py query --show-sources "How do I change file ownership re
 | `--ollama-url URL` | `http://localhost:11434` | Ollama base URL |
 | `--db-path DIR` | Linux: `~/.local/share/docs-rag/chroma`; macOS: `~/Library/Application Support/docs-rag/chroma` | ChromaDB storage path |
 | `--batch-size N` | `50` | Write batch size |
+| `--workers N` | `4` | Parallel embedding workers |
 
 ### Query options
 

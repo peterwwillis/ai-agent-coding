@@ -32,6 +32,7 @@ Usage examples
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import gzip
 import json
 import os
@@ -201,6 +202,25 @@ def get_embedding(text: str, model: str, ollama_base: str) -> List[float]:
     if not embedding:
         raise ValueError(f"Ollama returned no embedding for model '{model}'")
     return embedding
+
+
+def get_embeddings_batch(texts: List[str], model: str, ollama_base: str, workers: int = 4) -> List[Optional[List[float]]]:
+    """Return embedding vectors for multiple texts in parallel."""
+    results: List[Optional[List[float]]] = [None] * len(texts)
+
+    def embed_one(idx: int, text: str) -> Tuple[int, Optional[List[float]]]:
+        try:
+            return (idx, get_embedding(text, model, ollama_base))
+        except Exception as exc:
+            return (idx, None)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
+        futures = {executor.submit(embed_one, i, t): i for i, t in enumerate(texts)}
+        for future in concurrent.futures.as_completed(futures):
+            idx, emb = future.result()
+            results[idx] = emb
+
+    return results
 
 
 def llm_generate(
@@ -561,6 +581,7 @@ def cmd_ingest(args) -> None:
     ollama_base: str = args.ollama_url.rstrip("/")
     collection_name: str = args.collection
     batch_size: int = args.batch_size
+    workers: int = args.workers
     verbose: bool = args.verbose
 
     print(f"[ingest] DB path      : {db_path}", file=sys.stderr)
@@ -573,6 +594,7 @@ def cmd_ingest(args) -> None:
         print(f"[ingest] Sections     : {sections}", file=sys.stderr)
     print(f"[ingest] Embed model  : {embed_model}", file=sys.stderr)
     print(f"[ingest] Ollama URL   : {ollama_base}", file=sys.stderr)
+    print(f"[ingest] Workers      : {workers}", file=sys.stderr)
 
     client = get_chroma_client(db_path)
     coll = get_or_create_collection(client, collection_name)
@@ -587,6 +609,29 @@ def cmd_ingest(args) -> None:
     docs_b: List[str] = []
     metas_b: List[dict] = []
     embeds_b: List[List[float]] = []
+
+    pending_ids: List[str] = []
+    pending_docs: List[str] = []
+    pending_metas: List[dict] = []
+
+    def flush_pending():
+        nonlocal ids_b, docs_b, metas_b, embeds_b, pending_ids, pending_docs, pending_metas, errors
+        if not pending_ids:
+            return
+        embeddings = get_embeddings_batch(pending_docs, embed_model, ollama_base, workers=workers)
+        for i, emb in enumerate(embeddings):
+            if emb is None:
+                errors += 1
+                continue
+            ids_b.append(pending_ids[i])
+            docs_b.append(pending_docs[i])
+            metas_b.append(pending_metas[i])
+            embeds_b.append(emb)
+        pending_ids.clear()
+        pending_docs.clear()
+        pending_metas.clear()
+        if len(ids_b) >= batch_size:
+            _flush_batch(coll, ids_b, docs_b, metas_b, embeds_b)
 
     processed = skipped = errors = 0
 
@@ -615,18 +660,11 @@ def cmd_ingest(args) -> None:
                 doc_id = f"man:{page_name}.{section}/{sec_name}/{ci}"
                 if doc_id in existing_ids and not args.force:
                     continue
-                if doc_id in ids_b:
+                if doc_id in ids_b or doc_id in pending_ids:
                     continue
-                try:
-                    embedding = get_embedding(chunk, embed_model, ollama_base)
-                except Exception as exc:
-                    if verbose:
-                        print(f"[ingest]   embed error {doc_id}: {exc}", file=sys.stderr)
-                    errors += 1
-                    continue
-                ids_b.append(doc_id)
-                docs_b.append(chunk)
-                metas_b.append(
+                pending_ids.append(doc_id)
+                pending_docs.append(chunk)
+                pending_metas.append(
                     {
                         "source": "man",
                         "page": page_name,
@@ -635,12 +673,20 @@ def cmd_ingest(args) -> None:
                         "path": str(path),
                     }
                 )
-                embeds_b.append(embedding)
                 processed += 1
-                if len(ids_b) >= batch_size:
-                    _flush_batch(coll, ids_b, docs_b, metas_b, embeds_b)
+                if len(pending_ids) >= batch_size:
+                    flush_pending()
 
+    flush_pending()
     _flush_batch(coll, ids_b, docs_b, metas_b, embeds_b)
+
+    ids_b.clear()
+    docs_b.clear()
+    metas_b.clear()
+    embeds_b.clear()
+    pending_ids.clear()
+    pending_docs.clear()
+    pending_metas.clear()
 
     # ── Extra doc files (/usr/share/doc) ─────────────────────────────────────
     if doc_dirs:
@@ -661,18 +707,11 @@ def cmd_ingest(args) -> None:
                 doc_id = f"doc:{pkg}/{path.name}/{ci}"
                 if doc_id in existing_ids and not args.force:
                     continue
-                if doc_id in ids_b:
+                if doc_id in ids_b or doc_id in pending_ids:
                     continue
-                try:
-                    embedding = get_embedding(chunk, embed_model, ollama_base)
-                except Exception as exc:
-                    if verbose:
-                        print(f"[ingest]   embed error {doc_id}: {exc}", file=sys.stderr)
-                    errors += 1
-                    continue
-                ids_b.append(doc_id)
-                docs_b.append(chunk)
-                metas_b.append(
+                pending_ids.append(doc_id)
+                pending_docs.append(chunk)
+                pending_metas.append(
                     {
                         "source": "doc",
                         "page": pkg,
@@ -681,12 +720,20 @@ def cmd_ingest(args) -> None:
                         "path": str(path),
                     }
                 )
-                embeds_b.append(embedding)
                 processed += 1
-                if len(ids_b) >= batch_size:
-                    _flush_batch(coll, ids_b, docs_b, metas_b, embeds_b)
+                if len(pending_ids) >= batch_size:
+                    flush_pending()
 
+        flush_pending()
         _flush_batch(coll, ids_b, docs_b, metas_b, embeds_b)
+
+        ids_b.clear()
+        docs_b.clear()
+        metas_b.clear()
+        embeds_b.clear()
+        pending_ids.clear()
+        pending_docs.clear()
+        pending_metas.clear()
 
     # ── Info pages (/usr/share/info) ─────────────────────────────────────────
     if info_dirs:
@@ -706,18 +753,11 @@ def cmd_ingest(args) -> None:
                 doc_id = f"info:{page_name}/{ci}"
                 if doc_id in existing_ids and not args.force:
                     continue
-                if doc_id in ids_b:
+                if doc_id in ids_b or doc_id in pending_ids:
                     continue
-                try:
-                    embedding = get_embedding(chunk, embed_model, ollama_base)
-                except Exception as exc:
-                    if verbose:
-                        print(f"[ingest]   embed error {doc_id}: {exc}", file=sys.stderr)
-                    errors += 1
-                    continue
-                ids_b.append(doc_id)
-                docs_b.append(chunk)
-                metas_b.append(
+                pending_ids.append(doc_id)
+                pending_docs.append(chunk)
+                pending_metas.append(
                     {
                         "source": "info",
                         "page": page_name,
@@ -726,11 +766,11 @@ def cmd_ingest(args) -> None:
                         "path": str(path),
                     }
                 )
-                embeds_b.append(embedding)
                 processed += 1
-                if len(ids_b) >= batch_size:
-                    _flush_batch(coll, ids_b, docs_b, metas_b, embeds_b)
+                if len(pending_ids) >= batch_size:
+                    flush_pending()
 
+        flush_pending()
         _flush_batch(coll, ids_b, docs_b, metas_b, embeds_b)
 
     print(
@@ -976,6 +1016,13 @@ def make_parser(config: Optional[Dict] = None) -> argparse.ArgumentParser:
         default=ingest_cfg.get("batch_size", 50),
         metavar="N",
         help="ChromaDB write batch size (default: 50)",
+    )
+    ingest_p.add_argument(
+        "--workers",
+        type=int,
+        default=ingest_cfg.get("workers", 4),
+        metavar="N",
+        help="Number of parallel embedding workers (default: 4)",
     )
     ingest_p.set_defaults(func=cmd_ingest)
 
