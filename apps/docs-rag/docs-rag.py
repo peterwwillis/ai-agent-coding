@@ -781,9 +781,18 @@ def cmd_query(args) -> None:
     chat_model: str = args.chat_model
     ollama_base: str = args.ollama_url.rstrip("/")
     collection_name: str = args.collection
+    quality: str = args.quality
     top_k: int = args.top_k
     verbose: bool = args.verbose
     show_sources: bool = args.show_sources
+
+    quality_presets = {
+        "fast": 2,
+        "balanced": 4,
+        "best": 8,
+    }
+    if top_k is None:
+        top_k = quality_presets.get(quality, 4)
 
     client = get_chroma_client(db_path)
     try:
@@ -989,11 +998,17 @@ def make_parser(config: Optional[Dict] = None) -> argparse.ArgumentParser:
         help="Start an interactive question-answer session",
     )
     query_p.add_argument(
+        "--quality",
+        choices=["fast", "balanced", "best"],
+        default="balanced",
+        help="Query quality preset: fast (low RAM, 2 chunks), balanced (default, 4 chunks), best (more RAM, 8 chunks)",
+    )
+    query_p.add_argument(
         "--top-k",
         type=int,
-        default=query_cfg.get("top_k", DEFAULT_TOP_K),
+        default=query_cfg.get("top_k", None),
         metavar="N",
-        help=f"Number of context chunks to retrieve (default: {DEFAULT_TOP_K})",
+        help=f"Number of context chunks to retrieve (default: based on --quality)",
     )
     query_p.add_argument(
         "--chat-model",

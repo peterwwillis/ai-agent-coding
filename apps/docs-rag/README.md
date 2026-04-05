@@ -59,12 +59,28 @@ poetry run ./docs-rag.py query --show-sources "How do I change file ownership re
 | Flag | Default | Description |
 |---|---|---|
 | `--interactive` / `-i` | off | Enter interactive Q&A loop |
+| `--quality fast|balanced|best` | `balanced` | Preset: fast=2 chunks, balanced=4, best=8 |
 | `--chat-model MODEL` | `llama3.2` | Ollama chat/completion model |
-| `--top-k N` | `6` | Number of context chunks to retrieve |
+| `--top-k N` | `4` (balanced) | Number of context chunks to retrieve (overrides --quality) |
 | `--show-sources` | off | Print the retrieved source chunks |
 | `--embed-model MODEL` | `nomic-embed-text` | Ollama embedding model |
 | `--ollama-url URL` | `http://localhost:11434` | Ollama base URL |
 | `--db-path DIR` | Linux: `~/.local/share/docs-rag/chroma`; macOS: `~/Library/Application Support/docs-rag/chroma` | ChromaDB storage path |
+
+### Ollama configuration
+
+**Context size**: Ollama models default to 2048-8192 context tokens depending on the model. With 800-char chunks:
+- `--quality fast` (2 chunks) → ~1600 chars → works with 2048 context
+- `--quality balanced` (4 chunks) → ~3200 chars → needs 4096 context
+- `--quality best` (8 chunks) → ~6400 chars → needs 8192 context
+
+To increase context, set the environment variable before running:
+```bash
+export OLLAMA_NUM_CTX=4096
+poetry run ./docs-rag.py query "your question"
+```
+
+Or pull a model that supports larger context (e.g., `ollama pull llama3.1:8b` supports up to 128k).
 
 ### Tips
 
