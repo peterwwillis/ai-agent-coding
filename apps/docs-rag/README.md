@@ -11,10 +11,16 @@ relevant chunks are retrieved and passed as context to a local LLM via
 ### Prerequisites
 
 ```bash
-pip install chromadb          # vector database
+poetry install                # install dependencies (including chromadb)
 ollama serve                  # start the Ollama daemon
 ollama pull nomic-embed-text  # embedding model (used during ingest & query)
 ollama pull llama3.2          # (or any other chat model you prefer)
+```
+
+Or to run without installing dependencies, use `poetry run`:
+```bash
+poetry run ./docs-rag.py ingest
+poetry run ./docs-rag.py query "your question"
 ```
 
 ### Quick start
@@ -22,16 +28,16 @@ ollama pull llama3.2          # (or any other chat model you prefer)
 ```bash
 # 1. Index all installed man pages (runs once; may take several minutes for
 #    large installations – progress is printed every 200 pages).
-./docs-rag.py ingest
+poetry run ./docs-rag.py ingest
 
 # 2. Ask a question:
-./docs-rag.py query "How do I find all files modified in the last 24 hours?"
+poetry run ./docs-rag.py query "How do I find all files modified in the last 24 hours?"
 
 # 3. Interactive mode:
-./docs-rag.py query --interactive
+poetry run ./docs-rag.py query --interactive
 
 # 4. Show which man-page sections were used to build the answer:
-./docs-rag.py query --show-sources "How do I change file ownership recursively?"
+poetry run ./docs-rag.py query --show-sources "How do I change file ownership recursively?"
 ```
 
 ### Ingest options
@@ -65,7 +71,7 @@ ollama pull llama3.2          # (or any other chat model you prefer)
 * **Section filtering** dramatically reduces ingest time.  Sections 1 (user
   commands) and 8 (admin commands) cover the most useful material:
   ```bash
-  ./docs-rag.py ingest --sections 1 8
+  poetry run ./docs-rag.py ingest --sections 1 8
   ```
 * **Resume support**: re-running `ingest` skips already-indexed chunks, so
   you can safely interrupt and restart.
