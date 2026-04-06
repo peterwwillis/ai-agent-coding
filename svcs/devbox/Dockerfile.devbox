@@ -71,7 +71,7 @@ COPY .git /src/ai-agent-coding/.git
 WORKDIR /src/ai-agent-coding
 
 # Removing  /var/lib/apt/lists/* makes almost no difference in next step
-RUN ls -lahR ; pwd ; DEBUG=1 make -C env/local/linux install
+RUN set -x; ls -lahR ; pwd ; DEBUG=1 make -C env/local/linux install
 
 # ---- Playwright browser path (browsers provided via pw service) ----
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
