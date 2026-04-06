@@ -3,4 +3,6 @@ MISE_INSTALL_TOOLS = claude-code \
                      npm:npm@10.8.2 \
                      npm:@google/gemini-cli \
                      npm:@github/copilot \
-                     npm:@qwen-code/qwen-code
+                     npm:@qwen-code/qwen-code \
+                     npm:cline \
+                     github:anomalyco/opencode latest
