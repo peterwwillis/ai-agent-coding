@@ -6,11 +6,47 @@ questions about command-line tools using a local LLM (via Ollama).
 No internet access or API keys required.
 
 Prerequisites
-─────────────
+────────────
   pip install chromadb            # vector database
   ollama serve                    # start Ollama daemon
   ollama pull nomic-embed-text    # (or another embed model)
   ollama pull llama3.2            # (or any chat model you prefer)
+
+Global options
+─────────────
+  --config FILE      YAML config file (default: ~/.config/docs-rag/config.yaml)
+
+Shared options (both ingest and query)
+──────────────────────────────────────
+  --db-path DIR      ChromaDB directory (default: ~/.local/share/docs-rag/chroma)
+  --embed-model MODEL  Ollama embedding model (default: nomic-embed-text)
+  --ollama-url URL    Ollama base URL (default: http://localhost:11434)
+  --collection NAME  ChromaDB collection name (default: docs-pages)
+  --verbose, -v      Verbose output
+
+Ingest subcommand
+─────────────────
+  python docs-rag.py ingest [options]
+
+  --man-dirs DIR     Man page directories to scan (default: /usr/share/man)
+  --doc-dirs DIR     Doc directories to index (default: /usr/share/doc)
+  --info-dirs DIR    GNU info page directories to index (default: /usr/share/info)
+  --sections N       Man-page sections to include, e.g. --sections 1 8 (default: all)
+  --force            Re-embed and overwrite already-indexed entries
+  --batch-size N     ChromaDB write batch size (default: 50)
+  --workers N        Number of parallel embedding workers (default: 4)
+
+Query subcommand
+────────────────
+  python docs-rag.py query "question" [options]
+  python docs-rag.py query --interactive [options]
+
+  question            Question to ask (positional, joined into one string)
+  --interactive, -i  Start an interactive question-answer session
+  --quality PRESET    Query quality: fast (2 chunks), balanced (default, 4), best (8)
+  --top-k N           Number of context chunks to retrieve (default: based on --quality)
+  --chat-model MODEL  Ollama chat/completion model (default: llama3.2)
+  --show-sources      Print the retrieved source chunks used to build the answer
 
 Usage examples
 ──────────────
