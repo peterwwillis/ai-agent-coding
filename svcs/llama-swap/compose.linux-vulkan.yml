@@ -7,9 +7,9 @@ services:
     ports:
       - "11400:8080"
     volumes:
-      - "~/.cache/llama.cpp:/models"
-      - "~/.cache/llama.cpp:${HOME}/.cache/llama.cpp"
-      - "~/.config/llama-swap/config.yaml:/app/config.yaml"
+      - "~/.cache/llama.cpp:/models:ro"
+      - "~/.cache/llama.cpp:${HOME}/.cache/llama.cpp:ro"
+      - "~/.config/llama-swap/config.yaml:/app/config.yaml:ro"
     
     # Pass your AMD GPU into the container
     devices:
