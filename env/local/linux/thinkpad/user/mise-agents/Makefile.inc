@@ -5,4 +5,4 @@ MISE_INSTALL_TOOLS = claude-code \
                      npm:@github/copilot \
                      npm:@qwen-code/qwen-code \
                      npm:cline \
-                     github:anomalyco/opencode latest
+                     github:anomalyco/opencode
