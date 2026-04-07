@@ -901,6 +901,16 @@ def cmd_query(args) -> None:
             )
         ]
 
+        seen_sources: set = set()
+        unique_chunks: List[Dict] = []
+        for c in chunks:
+            src_key = (c["metadata"].get("page"), c["metadata"].get("section_name"))
+            if src_key in seen_sources:
+                continue
+            seen_sources.add(src_key)
+            unique_chunks.append(c)
+        chunks = unique_chunks
+
         if show_sources or verbose:
             print("\nSources:", file=sys.stderr)
             for c in chunks:
