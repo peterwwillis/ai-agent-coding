@@ -121,6 +121,11 @@ RUN echo "${USER}:$(echo "JDYkTjlZNTZycXcyeEVnMnBtbSROeUVOcDFud016TnIyWE92TzRoQ2
 
 USER ${USER}
 
+# Load mise in bashrc ( non-login interactive shell; .profile should load .bashrc )
 RUN printf "\n# Activate mise\n%s\n" 'eval "$(mise activate bash)"' >> ~/.bashrc
+
+# Declare versions or mise will not run the system ones
+RUN mise list -i | grep -F "(system)" | awk '{print $1, $2}' \
+    | while read -r pkg vers ; do mise use -g "$pkg@$vers" ; done
 
 CMD ["/bin/bash"]
