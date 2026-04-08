@@ -861,6 +861,8 @@ def cmd_query(args) -> None:
     top_k: int = args.top_k
     verbose: bool = args.verbose
     show_sources: bool = args.show_sources
+    json_output: bool = args.json
+    use_llm: bool = args.llm
 
     quality_presets = {
         "fast": 2,
@@ -926,11 +928,57 @@ def cmd_query(args) -> None:
                 print(f"  [{dist:.3f}] {label}", file=sys.stderr)
             print(file=sys.stderr)
 
-        prompt = build_rag_prompt(question, chunks)
-        if verbose:
-            print(f"[query] Generating answer with {chat_model} …", file=sys.stderr)
-        answer_text = llm_generate(prompt, chat_model, ollama_base, system=SYSTEM_PROMPT)
-        print(answer_text)
+        if json_output:
+            if use_llm:
+                prompt = build_rag_prompt(question, chunks)
+                if verbose:
+                    print(f"[query] Generating answer with {chat_model} …", file=sys.stderr)
+                answer_text = llm_generate(prompt, chat_model, ollama_base, system=SYSTEM_PROMPT)
+                output = {
+                    "question": question,
+                    "answer": answer_text,
+                    "sources": [
+                        {
+                            "document": c["document"],
+                            "metadata": c["metadata"],
+                            "distance": c["distance"],
+                        }
+                        for c in chunks
+                    ],
+                }
+            else:
+                output = {
+                    "question": question,
+                    "chunks": [
+                        {
+                            "document": c["document"],
+                            "metadata": c["metadata"],
+                            "distance": c["distance"],
+                        }
+                        for c in chunks
+                    ],
+                }
+            print(json.dumps(output))
+        elif use_llm:
+            prompt = build_rag_prompt(question, chunks)
+            if verbose:
+                print(f"[query] Generating answer with {chat_model} …", file=sys.stderr)
+            answer_text = llm_generate(prompt, chat_model, ollama_base, system=SYSTEM_PROMPT)
+            print(answer_text)
+        else:
+            for c in chunks:
+                meta = c["metadata"]
+                dist = c["distance"]
+                src = meta.get("source", "man")
+                if src == "man":
+                    label = f"man {meta.get('page')}({meta.get('section')}) – {meta.get('section_name')}"
+                elif src == "info":
+                    label = f"info {meta.get('page')}"
+                else:
+                    label = f"doc {meta.get('page')} / {meta.get('section_name')}"
+                print(f"[{dist:.3f}] {label}", file=sys.stderr)
+                print(c["document"])
+                print()
 
     if args.question:
         answer(" ".join(args.question))
@@ -950,6 +998,129 @@ def cmd_query(args) -> None:
         raise SystemExit(
             "ERROR: Provide a question (positional args) or use --interactive."
         )
+
+
+def cmd_server(args) -> None:
+    """Run an HTTP server exposing RAG tools for other agents."""
+    db_path = Path(args.db_path)
+    embed_model: str = args.embed_model
+    ollama_base: str = args.ollama_url.rstrip("/")
+    collection_name: str = args.collection
+    host: str = args.host
+    port: int = args.port
+    top_k: int = args.top_k
+
+    try:
+        from http.server import HTTPServer, BaseHTTPRequestHandler
+        import threading
+    except ImportError:
+        raise SystemExit("ERROR: http.server module not available")
+
+    client = get_chroma_client(db_path)
+    try:
+        coll = client.get_collection(name=collection_name)
+    except Exception:
+        raise SystemExit(
+            f"ERROR: Collection '{collection_name}' not found in {db_path}.\n"
+            "  Run 'docs-rag.py ingest' first."
+        )
+
+    def query_rag(question: str, n: int = top_k) -> Dict:
+        q_embed = get_embedding(question, embed_model, ollama_base)
+        results = coll.query(
+            query_embeddings=[q_embed],
+            n_results=n,
+            include=["documents", "metadatas", "distances"],
+        )
+
+        chunks = [
+            {"document": doc, "metadata": meta, "distance": dist}
+            for doc, meta, dist in zip(
+                results["documents"][0],
+                results["metadatas"][0],
+                results["distances"][0],
+            )
+        ]
+
+        seen_sources: set = set()
+        unique_chunks: List[Dict] = []
+        for c in chunks:
+            src_key = (c["metadata"].get("page"), c["metadata"].get("section_name"))
+            if src_key in seen_sources:
+                continue
+            seen_sources.add(src_key)
+            unique_chunks.append(c)
+
+        return {"chunks": unique_chunks, "question": question}
+
+    class RAGHandler(BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            pass
+
+        def do_POST(self):
+            if self.path != "/query":
+                self.send_error(404, "Not Found")
+                return
+
+            length = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(length)
+
+            try:
+                request = json.loads(body)
+            except json.JSONDecodeError:
+                self.send_error(400, "Invalid JSON")
+                return
+
+            question = request.get("question", "")
+            if not question:
+                self.send_error(400, "Missing question")
+                return
+
+            n = request.get("n", top_k)
+            result = query_rag(question, n)
+
+            response = json.dumps(result).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(response)))
+            self.end_headers()
+            self.wfile.write(response)
+
+        def do_GET(self):
+            if self.path == "/health":
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"OK")
+            elif self.path == "/tools":
+                response = json.dumps([
+                    {
+                        "name": "query",
+                        "description": "Query the documentation RAG system",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "question": {"type": "string"},
+                                "n": {"type": "integer", "description": "number of results"},
+                            },
+                            "required": ["question"],
+                        },
+                    }
+                ]).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(response)
+            else:
+                self.send_error(404, "Not Found")
+
+    addr = (host, port)
+    server = HTTPServer(addr, RAGHandler)
+    print(f"[server] RAG server running on http://{host}:{port}", file=sys.stderr)
+    print(f"[server] Endpoints:", file=sys.stderr)
+    print(f"[server]   GET  /health   - health check", file=sys.stderr)
+    print(f"[server]   GET  /tools     - list available tools", file=sys.stderr)
+    print(f"[server]   POST /query    - query RAG (JSON body: {{question: str, n: int}})", file=sys.stderr)
+    server.serve_forever()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1114,7 +1285,42 @@ def make_parser(config: Optional[Dict] = None) -> argparse.ArgumentParser:
         action="store_true",
         help="Print the retrieved source chunks used to build the answer",
     )
+    query_p.add_argument(
+        "--json",
+        action="store_true",
+        help="Output as JSON for consumption by other tools",
+    )
+    query_p.add_argument(
+        "--llm",
+        action="store_true",
+        help="Enable LLM query (off by default; explicitly enable to get AI answer)",
+    )
     query_p.set_defaults(func=cmd_query)
+
+    server_p = subs.add_parser(
+        "server",
+        parents=[shared],
+        help="Run an HTTP server exposing RAG tools for other agents",
+        description="Start an HTTP server that exposes /query and /health endpoints.",
+    )
+    server_p.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Host to bind to (default: 127.0.0.1)",
+    )
+    server_p.add_argument(
+        "--port",
+        type=int,
+        default=8080,
+        help="Port to bind to (default: 8080)",
+    )
+    server_p.add_argument(
+        "--top-k",
+        type=int,
+        default=4,
+        help="Default number of chunks to retrieve (default: 4)",
+    )
+    server_p.set_defaults(func=cmd_server)
 
     return parser
 
