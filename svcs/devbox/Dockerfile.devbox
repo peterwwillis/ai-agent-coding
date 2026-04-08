@@ -10,27 +10,37 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # ---- Base dev tools (C/C++/build), networking, convenience ----
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
+        bash-completion \
         build-essential \
         ca-certificates \
         curl \
         clang \
+        coreutils \
         cmake \
+        dnsutils \
         docker.io \
         docker-compose \
         direnv \
         eza \
+        findutils \
         fd-find \
         fzf \
         git \
         git-lfs \
         gdb \
         gnupg \
+        iputils-ping \
         jq \
+        less \
         lsb-release \
         lldb \
+        man-db \
+        manpages-posix \
         nano \
+        net-tools \
         ninja-build \
         openssh-client \
+        psmisc \
         pkg-config \
         python3 \
         python3-pip \
@@ -41,6 +51,7 @@ RUN apt-get update && \
         strace \
         sudo \
         tmux \
+        tree \
         unzip \
         vim \
         wget \
@@ -48,10 +59,8 @@ RUN apt-get update && \
         yq \
         zip \
         zstd \
+  && yes | unminimize \
   && rm -rf /var/lib/apt/lists/*
-
-ARG MISE_INSTALL_ARGS
-ENV MISE_INSTALL_ARGS=${MISE_INSTALL_ARGS}
 
 RUN install -dm 755 /etc/apt/keyrings \
   && curl -fSs https://mise.jdx.dev/gpg-key.pub | tee /etc/apt/keyrings/mise-archive-keyring.asc >/dev/null \
@@ -61,8 +70,7 @@ RUN install -dm 755 /etc/apt/keyrings \
   && apt-get install -y --no-install-recommends mise \
   && rm -rf /var/lib/apt/lists/*
 
-# Ensure mise shims are on PATH for non-interactive shells
-ENV PATH="/root/.local/share/mise/shims:/root/.local/bin:${PATH}"
+RUN mkdir -p /tmp/mise /var/cache/mise/{cache,data}
 
 # Copy files from ai-agent-coding repo so we can install software with it
 COPY bin /src/ai-agent-coding/bin
@@ -73,8 +81,26 @@ COPY .git /src/ai-agent-coding/.git
 
 WORKDIR /src/ai-agent-coding
 
+ENV MISE_SYSTEM_DATA_DIR="/usr/local/share/mise"
+
 # Removing  /var/lib/apt/lists/* makes almost no difference in next step
-RUN set -x; ls -lahR ; pwd ; DEBUG=1 make -C env/local/linux install
+RUN set -x ; \
+    ls -lahR ; \
+    pwd ; \
+    export \
+        DEBUG=1 \
+        MISE_DATA_DIR=/var/cache/mise/data \
+        MISE_CACHE_DIR=/var/cache/mise/cache \
+        MISE_STATE_DIR=/tmp/mise/state \
+        MISE_TRUSTED_CONFIG_PATHS=/usr/share ; \
+    env \
+        MISE_INSTALL_ARGS="--system --cd /usr/local/share" \
+        make -C env/local/linux install ; \
+    env \
+        MISE_DATA_DIR="/usr/local/share/mise" \
+        mise reshim
+
+ENV PATH="/usr/local/share/mise/shims:${PATH}"
 
 # ---- Playwright browser path (browsers provided via pw service) ----
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright

@@ -10,7 +10,6 @@ services:
         - "USER=${USER:-devbox}"
         - "UID=${UID:-1001}"
         - "GID=${GID:-1001}"
-        - "MISE_INSTALL_ARGS=--system" # Install mise tools in container at system level
     volumes:
       - ~/git:/workspace/git:ro
       - ~/aia1:/workspace/aia1
