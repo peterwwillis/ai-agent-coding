@@ -50,6 +50,9 @@ RUN apt-get update && \
         zstd \
   && rm -rf /var/lib/apt/lists/*
 
+ARG MISE_INSTALL_ARGS
+ENV MISE_INSTALL_ARGS=${MISE_INSTALL_ARGS}
+
 RUN install -dm 755 /etc/apt/keyrings \
   && curl -fSs https://mise.jdx.dev/gpg-key.pub | tee /etc/apt/keyrings/mise-archive-keyring.asc >/dev/null \
   && echo "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.asc] https://mise.jdx.dev/deb stable main" \
@@ -87,9 +90,11 @@ RUN printf "%s\t%s\n" "${USER}" "ALL=(ALL:ALL) ALL" >> /etc/sudoers
 
 WORKDIR /home/${USER}
 
-# Set default password, impossible to crack
+# Set default password
 RUN echo "${USER}:$(echo "JDYkTjlZNTZycXcyeEVnMnBtbSROeUVOcDFud016TnIyWE92TzRoQ2dlMlg4bXA0cno1enZwTU8zMkFDR2hjVnFCdlBaNFZKZ3RUbTlmRFRzRmw4NU5od1ZlbGhPWG1XSzguNWlscnNFLw==" | base64 -d)" | chpasswd -e
 
 USER ${USER}
+
+RUN printf "\n# Activate mise\n%s\n" 'eval "$(mise activate bash)"' >> ~/.bashrc
 
 CMD ["/bin/bash"]

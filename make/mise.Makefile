@@ -33,7 +33,7 @@ install-tools:
 	set -ux ; if [ -r .tool-versions ] ; then \
 		cp -a -f .tool-versions ~/ && \
 		cd ~ && \
-		mise install ; \
+		mise install $(MISE_INSTALL_ARGS) ; \
 	fi
 
 check-deps-macos:
