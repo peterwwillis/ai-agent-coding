@@ -1,31 +1,28 @@
 #!/usr/bin/env python3
-"""docs-rag.py – RAG agent for local system documentation.
+"""docs-rag.py – RAG for local system documentation.
 
-Ingest man/info/doc pages into a local ChromaDB vector store, then answer
-questions about command-line tools using a local LLM (via Ollama).
-No internet access or API keys required.
+Ingest man/info/doc pages into a local ChromaDB vector store, then retrieve
+relevant chunks or answer questions using a local LLM via OpenAI-compatible API.
 
 Prerequisites
 ────────────
   pip install chromadb            # vector database
-  ollama serve                    # start Ollama daemon
-  ollama pull nomic-embed-text    # (or another embed model)
-  ollama pull llama3.2            # (or any chat model you prefer)
+  LLM server (LM Studio, Ollama, LocalAI, etc.) running with OpenAI-compatible API
 
 Global options
 ─────────────
   --config FILE      YAML config file (default: ~/.config/docs-rag/config.yaml)
 
-Shared options (both ingest and query)
-──────────────────────────────────────
-  --db-path DIR      ChromaDB directory (default: ~/.local/share/docs-rag/chroma)
-  --embed-model MODEL  Ollama embedding model (default: nomic-embed-text)
-  --ollama-url URL    Ollama base URL (default: http://localhost:11434)
-  --collection NAME  ChromaDB collection name (default: docs-pages)
-  --verbose, -v      Verbose output
+Shared options (all subcommands)
+───────────────────────────────
+  --db-path DIR       ChromaDB directory (default: ~/.local/share/docs-rag/chroma)
+  --embed-model MODEL  Embedding model (default: nomic-embed-text)
+  --llm-url URL       LLM API base URL (default: http://localhost:11434/v1)
+  --collection NAME   ChromaDB collection name (default: docs-pages)
+  --verbose, -v       Verbose output
 
 Ingest subcommand
-─────────────────
+────────────────
   python docs-rag.py ingest [options]
 
   --man-dirs DIR     Man page directories to scan (default: /usr/share/man)
@@ -37,33 +34,54 @@ Ingest subcommand
   --workers N        Number of parallel embedding workers (default: 4)
 
 Query subcommand
-────────────────
+───────────────
   python docs-rag.py query "question" [options]
   python docs-rag.py query --interactive [options]
 
   question            Question to ask (positional, joined into one string)
-  --interactive, -i  Start an interactive question-answer session
-  --quality PRESET    Query quality: fast (2 chunks), balanced (default, 4), best (8)
-  --top-k N           Number of context chunks to retrieve (default: based on --quality)
-  --chat-model MODEL  Ollama chat/completion model (default: llama3.2)
-  --show-sources      Print the retrieved source chunks used to build the answer
+  --interactive, -i   Start an interactive question-answer session
+  --quality PRESET    Query quality: fast (2), balanced (default, 4), best (8)
+  --top-k N           Number of chunks to retrieve (default: based on --quality)
+  --chat-model MODEL  Chat model (default: llama3.2)
+  --json              Output as JSON for other tools
+  --llm               Enable LLM query (off by default - retrieves chunks only)
+
+Server subcommand
+────────────────
+  python docs-rag.py server [options]
+
+  --host HOST         Host to bind to (default: 127.0.0.1)
+  --port PORT         Port to bind to (default: 8080)
+  --top-k N           Default number of chunks (default: 4)
+
+  Endpoints:
+    GET  /health       Health check
+    GET  /tools        List available tools (MCP-style)
+    POST /query        Query RAG (JSON: {question: str, n: int})
 
 Usage examples
-──────────────
+─────────────
   # Index all installed man pages (first run, may take several minutes):
   python docs-rag.py ingest
 
-  # Index only specific man-page sections (1=user cmds, 8=admin cmds):
+  # Index only specific man-page sections:
   python docs-rag.py ingest --sections 1 8
 
-  # Ask a one-shot question:
-  python docs-rag.py query "How do I find files modified in the last 24 hours?"
+  # Retrieve chunks only (for other tools to use):
+  python docs-rag.py query "how to switch TLP mode?"
+  python docs-rag.py query "question" --json
 
-  # Interactive session:
-  python docs-rag.py query --interactive
+  # Get LLM answer:
+  python docs-rag.py query "question" --llm
+  python docs-rag.py query "question" --llm --json
 
-  # Show retrieved source chunks alongside the answer:
-  python docs-rag.py query --show-sources "How do I list open ports?"
+  # Start HTTP server for other agents:
+  python docs-rag.py server --port 8080
+
+  # Query via HTTP:
+  curl -X POST http://127.0.0.1:8080/query \\
+    -H "Content-Type: application/json" \\
+    -d '{"question": "how to switch TLP mode?", "n": 4}'
 """
 from __future__ import annotations
 
@@ -149,9 +167,6 @@ CHUNK_OVERLAP = 150    # overlap between consecutive chunks
 DEFAULT_TOP_K = 6      # number of context chunks to retrieve
 MAX_CONTEXT_CHARS = 8000  # truncate total context if very large
 
-# Man-page sections to include by default (all standard sections)
-ALL_SECTIONS: List[str] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "n", "l"]
-
 SYSTEM_PROMPT = (
     "You are an expert Unix system administrator and developer. "
     "You have access to local man pages and official documentation. "
@@ -177,7 +192,7 @@ def load_config(path: Path) -> Dict:
 
         db_path: /data/docs-rag/chroma
         embed_model: mxbai-embed-large
-        ollama_url: http://192.168.1.10:11434
+        llm_url: http://192.168.1.10:11434/v1
         collection: docs-pages
 
         ingest:
@@ -207,12 +222,12 @@ def load_config(path: Path) -> Dict:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Ollama helpers
+# HTTP helpers
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def _ollama_post(url: str, payload: dict, timeout: int = 120) -> dict:
-    """POST JSON payload to an Ollama endpoint and return the parsed response."""
+def _http_post(url: str, payload: dict, timeout: int = 120) -> dict:
+    """POST JSON payload to an API endpoint and return the parsed response."""
     data = json.dumps(payload).encode()
     req = urllib.request.Request(
         url,
@@ -225,8 +240,8 @@ def _ollama_post(url: str, payload: dict, timeout: int = 120) -> dict:
             return json.loads(resp.read())
     except urllib.error.URLError as exc:
         raise SystemExit(
-            f"ERROR: Cannot reach Ollama at {url}\n"
-            f"  Make sure 'ollama serve' is running.  ({exc})"
+            f"ERROR: Cannot reach LLM server at {url}\n"
+            f"  Make sure your LLM server is running.  ({exc})"
         ) from exc
 
 
@@ -237,8 +252,7 @@ def get_embedding(
 ) -> List[float]:
     """Return an embedding vector for *text*."""
     url = f"{llm_url}/embeddings"
-    resp = _ollama_post(url, {"model": model, "input": text})
-    resp = _ollama_post(url, {"model": model, "input": text})
+    resp = _http_post(url, {"model": model, "input": text})
     data = resp.get("data", [])
     if not data:
         raise ValueError(f"API returned no embedding for model '{model}'")
@@ -283,7 +297,7 @@ def llm_generate(
         messages.append({"role": "system", "content": system})
     messages.append({"role": "user", "content": prompt})
     payload = {"model": model, "messages": messages}
-    resp = _ollama_post(url, payload, timeout=timeout)
+    resp = _http_post(url, payload, timeout=timeout)
     choices = resp.get("choices", [])
     if not choices:
         raise ValueError(f"API returned no response for model '{model}'")
@@ -1027,7 +1041,6 @@ def cmd_server(args) -> None:
 
     try:
         from http.server import HTTPServer, BaseHTTPRequestHandler
-        import threading
     except ImportError:
         raise SystemExit("ERROR: http.server module not available")
 
@@ -1157,7 +1170,7 @@ def _shared_parser(cfg: Optional[Dict] = None) -> argparse.ArgumentParser:
         "--embed-model",
         default=cfg.get("embed_model", DEFAULT_EMBED_MODEL),
         metavar="MODEL",
-        help=f"Ollama embedding model (default: {DEFAULT_EMBED_MODEL})",
+        help=f"Embedding model (default: {DEFAULT_EMBED_MODEL})",
     )
     p.add_argument(
         "--llm-url",
@@ -1293,7 +1306,7 @@ def make_parser(config: Optional[Dict] = None) -> argparse.ArgumentParser:
         "--chat-model",
         default=query_cfg.get("chat_model", DEFAULT_CHAT_MODEL),
         metavar="MODEL",
-        help=f"Ollama chat/completion model (default: {DEFAULT_CHAT_MODEL})",
+        help=f"Chat/completion model (default: {DEFAULT_CHAT_MODEL})",
     )
     query_p.add_argument(
         "--show-sources",

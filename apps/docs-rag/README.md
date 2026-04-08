@@ -1,98 +1,127 @@
+# docs-rag.py
 
-## Local documentation RAG agent (`docs-rag.py`)
+Local documentation RAG using ChromaDB and any OpenAI-compatible LLM server.
 
-Ask natural-language questions about system tools and get accurate answers
-sourced directly from locally installed man pages.  The agent uses
-**Retrieval-Augmented Generation (RAG)**: man pages are split into chunks,
-embedded into a local vector database (ChromaDB), and at query time the most
-relevant chunks are retrieved and passed as context to a local LLM via
-[Ollama](https://ollama.com/).  No internet connection or API keys are needed.
+## Design
 
-### Prerequisites
-
-```bash
-poetry install                # install dependencies (including chromadb)
-ollama serve                  # start the Ollama daemon
-ollama pull nomic-embed-text  # embedding model (used during ingest & query)
-ollama pull llama3.2          # (or any other chat model you prefer)
+```
+┌─────────────┐      ┌─────────────┐      ┌─────────────┐
+│   Ingest    │      │   Query     │      │   Server    │
+├─────────────┤      ├─────────────┤      ├─────────────┤
+│ man pages   │      │ question    │      │ HTTP server │
+│ doc files   │      │ → embed     │      │ for agents  │
+│ info pages  │      │ → chromadb  │      │             │
+│             │      │ → chunks    │      │             │
+│ → chromadb  │      │ → (LLM opt) │      │             │
+└─────────────┘      └─────────────┘      └─────────────┘
 ```
 
-Or to run without installing dependencies, use `poetry run`:
+- **Ingest**: Parses man pages, doc files, info pages → chunks → embeds → stores in ChromaDB
+- **Query**: Embeds question → retrieves similar chunks from ChromaDB → (optionally) sends to LLM
+- **Server**: HTTP server for other AI agents to query RAG directly
+
+## Prerequisites
+
 ```bash
+poetry install                # install dependencies (chromadb)
+# LLM server with OpenAI-compatible API (LM Studio, Ollama, LocalAI, etc.)
+```
+
+## Quick Start
+
+```bash
+# 1. Index all installed man pages (run once; may take several minutes)
 poetry run ./docs-rag.py ingest
-poetry run ./docs-rag.py query "your question"
+
+# 2. Retrieve chunks only (for other tools to use)
+poetry run ./docs-rag.py query "How do I find files modified in the last 24 hours?"
+
+# 3. Get LLM answer
+poetry run ./docs-rag.py query "question" --llm
+
+# 4. JSON output for programmatic use
+poetry run ./docs-rag.py query "question" --json
+
+# 5. Start HTTP server for other agents
+poetry run ./docs-rag.py server --port 8080
 ```
 
-### Quick start
+## Options
 
-```bash
-# 1. Index all installed man pages (runs once; may take several minutes for
-#    large installations – progress is printed every 200 pages).
-poetry run ./docs-rag.py ingest
-
-# 2. Ask a question:
-poetry run ./docs-rag.py query "How do I find all files modified in the last 24 hours?"
-
-# 3. Interactive mode:
-poetry run ./docs-rag.py query --interactive
-
-# 4. Show which man-page sections were used to build the answer:
-poetry run ./docs-rag.py query --show-sources "How do I change file ownership recursively?"
-```
-
-### Ingest options
+### Shared (all subcommands)
 
 | Flag | Default | Description |
 |---|---|---|
-| `--man-dirs DIR …` | platform-specific | Man page directories to scan (`/usr/share/man` plus common Homebrew paths on macOS) |
-| `--doc-dirs DIR …` | platform-specific | Documentation directories to scan (`/usr/share/doc` plus common Homebrew doc paths on macOS) |
-| `--info-dirs DIR …` | platform-specific | GNU info directories to scan (`/usr/share/info` plus common Homebrew info paths on macOS) |
+| `--db-path DIR` | `~/.local/share/docs-rag/chroma` | ChromaDB directory |
+| `--embed-model MODEL` | `nomic-embed-text` | Embedding model |
+| `--llm-url URL` | `http://localhost:11434/v1` | LLM API base URL |
+| `--collection NAME` | `docs-pages` | ChromaDB collection |
+| `--verbose`, `-v` | off | Verbose output |
+
+### Ingest
+
+| Flag | Default | Description |
+|---|---|---|
+| `--man-dirs DIR …` | platform-specific | Man page directories |
+| `--doc-dirs DIR …` | platform-specific | Doc directories to index |
+| `--info-dirs DIR …` | platform-specific | GNU info directories |
 | `--sections N …` | all | Only index specific sections (e.g. `--sections 1 8`) |
 | `--force` | off | Re-embed already-indexed entries |
-| `--embed-model MODEL` | `nomic-embed-text` | Ollama embedding model |
-| `--ollama-url URL` | `http://localhost:11434` | Ollama base URL |
-| `--db-path DIR` | Linux: `~/.local/share/docs-rag/chroma`; macOS: `~/Library/Application Support/docs-rag/chroma` | ChromaDB storage path |
 | `--batch-size N` | `50` | Write batch size |
 | `--workers N` | `4` | Parallel embedding workers |
 
-### Query options
+### Query
 
 | Flag | Default | Description |
 |---|---|---|
-| `--interactive` / `-i` | off | Enter interactive Q&A loop |
-| `--quality fast|balanced|best` | `balanced` | Preset: fast=2 chunks, balanced=4, best=8 |
-| `--chat-model MODEL` | `llama3.2` | Ollama chat/completion model |
-| `--top-k N` | `4` (balanced) | Number of context chunks to retrieve (overrides --quality) |
-| `--show-sources` | off | Print the retrieved source chunks |
-| `--embed-model MODEL` | `nomic-embed-text` | Ollama embedding model |
-| `--ollama-url URL` | `http://localhost:11434` | Ollama base URL |
-| `--db-path DIR` | Linux: `~/.local/share/docs-rag/chroma`; macOS: `~/Library/Application Support/docs-rag/chroma` | ChromaDB storage path |
+| `question` | (required) | Question to ask |
+| `--interactive`, `-i` | off | Interactive Q&A loop |
+| `--quality fast\|balanced\|best` | `balanced` | fast=2, balanced=4, best=8 chunks |
+| `--top-k N` | 4 | Number of chunks to retrieve |
+| `--chat-model MODEL` | `llama3.2` | Chat model for LLM |
+| `--json` | off | JSON output |
+| `--llm` | off | Enable LLM query (off by default) |
 
-### Ollama configuration
+### Server
 
-**Context size**: Ollama models default to 2048-8192 context tokens depending on the model. With 800-char chunks:
-- `--quality fast` (2 chunks) → ~1600 chars → works with 2048 context
-- `--quality balanced` (4 chunks) → ~3200 chars → needs 4096 context
-- `--quality best` (8 chunks) → ~6400 chars → needs 8192 context
+| Flag | Default | Description |
+|---|---|---|
+| `--host HOST` | `127.0.0.1` | Host to bind to |
+| `--port PORT` | `8080` | Port to bind to |
+| `--top-k N` | `4` | Default chunks to retrieve |
 
-To increase context, set the environment variable before running:
+## HTTP API
+
 ```bash
-export OLLAMA_NUM_CTX=4096
-poetry run ./docs-rag.py query "your question"
+# Health check
+curl http://127.0.0.1:8080/health
+
+# List tools
+curl http://127.0.0.1:8080/tools
+
+# Query (returns chunks only, no LLM)
+curl -X POST http://127.0.0.1:8080/query \
+  -H "Content-Type: application/json" \
+  -d '{"question": "how to switch TLP mode?", "n": 4}'
 ```
 
-Or pull a model that supports larger context (e.g., `ollama pull llama3.1:8b` supports up to 128k).
+## Config file
 
-### Tips
+Create `~/.config/docs-rag/config.yaml`:
 
-* **Section filtering** dramatically reduces ingest time.  Sections 1 (user
-  commands) and 8 (admin commands) cover the most useful material:
-  ```bash
-  poetry run ./docs-rag.py ingest --sections 1 8
-  ```
-* **Resume support**: re-running `ingest` skips already-indexed chunks, so
-  you can safely interrupt and restart.
-* **Multiple man trees**: pass several `--man-dirs` to combine the system
-  tree with locale-specific or third-party trees.
-* **/usr/share/doc**: add `--doc-dirs /usr/share/doc` to also index README
-  and CHANGELOG files for installed packages (secondary to man pages).
+```yaml
+db_path: /data/docs-rag/chroma
+embed_model: mxbai-embed-large
+llm_url: http://192.168.1.10:11434/v1
+collection: docs-pages
+
+ingest:
+  man_dirs:
+    - /usr/share/man
+  sections: ["1", "8"]
+  batch_size: 100
+
+query:
+  chat_model: llama3.2
+  top_k: 8
+```
