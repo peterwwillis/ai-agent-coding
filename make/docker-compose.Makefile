@@ -125,4 +125,5 @@ docker-build:
 		--build-arg UID="$$UID" \
 		--build-arg GID="$$GID" \
 		-t $(DOCKER_CONTAINER_NAME):$(DOCKER_CONTAINER_TAG) \
-		$${DOCKER_BUILD_CONTEXT:-.}
+		$${DOCKER_BUILD_CONTEXT:-.} \
+		$(DOCKER_BUILD_ARGS)
