@@ -140,7 +140,7 @@ DEFAULT_DOC_DIRS: List[str] = default_doc_dirs()
 DEFAULT_INFO_DIRS: List[str] = default_info_dirs()
 DEFAULT_EMBED_MODEL = "nomic-embed-text"
 DEFAULT_CHAT_MODEL = "llama3.2"
-DEFAULT_OLLAMA_URL = "http://localhost:11434"
+DEFAULT_LLM_URL = "http://localhost:11434/v1"
 DEFAULT_COLLECTION = "docs-pages"
 DEFAULT_CONFIG_PATH = default_config_path()
 
@@ -230,23 +230,33 @@ def _ollama_post(url: str, payload: dict, timeout: int = 120) -> dict:
         ) from exc
 
 
-def get_embedding(text: str, model: str, ollama_base: str) -> List[float]:
-    """Return an embedding vector for *text* using the Ollama embeddings API."""
-    url = f"{ollama_base}/api/embeddings"
-    resp = _ollama_post(url, {"model": model, "prompt": text})
-    embedding = resp.get("embedding")
-    if not embedding:
-        raise ValueError(f"Ollama returned no embedding for model '{model}'")
-    return embedding
+def get_embedding(
+    text: str,
+    model: str,
+    llm_url: str,
+) -> List[float]:
+    """Return an embedding vector for *text*."""
+    url = f"{llm_url}/embeddings"
+    resp = _ollama_post(url, {"model": model, "input": text})
+    resp = _ollama_post(url, {"model": model, "input": text})
+    data = resp.get("data", [])
+    if not data:
+        raise ValueError(f"API returned no embedding for model '{model}'")
+    return data[0].get("embedding", [])
 
 
-def get_embeddings_batch(texts: List[str], model: str, ollama_base: str, workers: int = 4) -> List[Optional[List[float]]]:
+def get_embeddings_batch(
+    texts: List[str],
+    model: str,
+    llm_url: str,
+    workers: int = 4,
+) -> List[Optional[List[float]]]:
     """Return embedding vectors for multiple texts in parallel."""
     results: List[Optional[List[float]]] = [None] * len(texts)
 
     def embed_one(idx: int, text: str) -> Tuple[int, Optional[List[float]]]:
         try:
-            return (idx, get_embedding(text, model, ollama_base))
+            return (idx, get_embedding(text, model, llm_url))
         except Exception as exc:
             return (idx, None)
 
@@ -262,17 +272,22 @@ def get_embeddings_batch(texts: List[str], model: str, ollama_base: str, workers
 def llm_generate(
     prompt: str,
     model: str,
-    ollama_base: str,
+    llm_url: str,
     system: str = "",
     timeout: int = 180,
 ) -> str:
-    """Generate a completion from a local LLM via Ollama."""
-    url = f"{ollama_base}/api/generate"
-    payload: dict = {"model": model, "prompt": prompt, "stream": False}
+    """Generate a completion from an LLM."""
+    url = f"{llm_url}/chat/completions"
+    messages = []
     if system:
-        payload["system"] = system
+        messages.append({"role": "system", "content": system})
+    messages.append({"role": "user", "content": prompt})
+    payload = {"model": model, "messages": messages}
     resp = _ollama_post(url, payload, timeout=timeout)
-    return resp.get("response", "")
+    choices = resp.get("choices", [])
+    if not choices:
+        raise ValueError(f"API returned no response for model '{model}'")
+    return choices[0].get("message", {}).get("content", "")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -614,7 +629,7 @@ def cmd_ingest(args) -> None:
     info_dirs: List[str] = args.info_dirs or []
     sections: Optional[List[str]] = args.sections or None
     embed_model: str = args.embed_model
-    ollama_base: str = args.ollama_url.rstrip("/")
+    llm_url: str = args.llm_url.rstrip("/")
     collection_name: str = args.collection
     batch_size: int = args.batch_size
     workers: int = args.workers
@@ -629,8 +644,8 @@ def cmd_ingest(args) -> None:
     if sections:
         print(f"[ingest] Sections     : {sections}", file=sys.stderr)
     print(f"[ingest] Embed model  : {embed_model}", file=sys.stderr)
-    print(f"[ingest] Ollama URL   : {ollama_base}", file=sys.stderr)
-    print(f"[ingest] Workers      : {workers}", file=sys.stderr)
+    print(f"[ingest] LLM URL     : {llm_url}", file=sys.stderr)
+    print(f"[ingest] Workers     : {workers}", file=sys.stderr)
 
     client = get_chroma_client(db_path)
     coll = get_or_create_collection(client, collection_name)
@@ -654,7 +669,7 @@ def cmd_ingest(args) -> None:
         nonlocal ids_b, docs_b, metas_b, embeds_b, pending_ids, pending_docs, pending_metas, errors
         if not pending_ids:
             return
-        embeddings = get_embeddings_batch(pending_docs, embed_model, ollama_base, workers=workers)
+        embeddings = get_embeddings_batch(pending_docs, embed_model, llm_url, workers=workers)
         for i, emb in enumerate(embeddings):
             if emb is None:
                 errors += 1
@@ -855,7 +870,7 @@ def cmd_query(args) -> None:
     db_path = Path(args.db_path)
     embed_model: str = args.embed_model
     chat_model: str = args.chat_model
-    ollama_base: str = args.ollama_url.rstrip("/")
+    llm_url: str = args.llm_url.rstrip("/")
     collection_name: str = args.collection
     quality: str = args.quality
     top_k: int = args.top_k
@@ -884,7 +899,7 @@ def cmd_query(args) -> None:
     def answer(question: str) -> None:
         if verbose:
             print("[query] Embedding question …", file=sys.stderr)
-        q_embed = get_embedding(question, embed_model, ollama_base)
+        q_embed = get_embedding(question, embed_model, llm_url)
 
         if verbose:
             print(f"[query] Searching vector DB (top-{top_k}) …", file=sys.stderr)
@@ -933,7 +948,7 @@ def cmd_query(args) -> None:
                 prompt = build_rag_prompt(question, chunks)
                 if verbose:
                     print(f"[query] Generating answer with {chat_model} …", file=sys.stderr)
-                answer_text = llm_generate(prompt, chat_model, ollama_base, system=SYSTEM_PROMPT)
+                answer_text = llm_generate(prompt, chat_model, llm_url, system=SYSTEM_PROMPT)
                 output = {
                     "question": question,
                     "answer": answer_text,
@@ -963,7 +978,7 @@ def cmd_query(args) -> None:
             prompt = build_rag_prompt(question, chunks)
             if verbose:
                 print(f"[query] Generating answer with {chat_model} …", file=sys.stderr)
-            answer_text = llm_generate(prompt, chat_model, ollama_base, system=SYSTEM_PROMPT)
+            answer_text = llm_generate(prompt, chat_model, llm_url, system=SYSTEM_PROMPT)
             print(answer_text)
         else:
             for c in chunks:
@@ -1004,7 +1019,7 @@ def cmd_server(args) -> None:
     """Run an HTTP server exposing RAG tools for other agents."""
     db_path = Path(args.db_path)
     embed_model: str = args.embed_model
-    ollama_base: str = args.ollama_url.rstrip("/")
+    llm_url: str = args.llm_url.rstrip("/")
     collection_name: str = args.collection
     host: str = args.host
     port: int = args.port
@@ -1026,7 +1041,7 @@ def cmd_server(args) -> None:
         )
 
     def query_rag(question: str, n: int = top_k) -> Dict:
-        q_embed = get_embedding(question, embed_model, ollama_base)
+        q_embed = get_embedding(question, embed_model, llm_url)
         results = coll.query(
             query_embeddings=[q_embed],
             n_results=n,
@@ -1145,10 +1160,10 @@ def _shared_parser(cfg: Optional[Dict] = None) -> argparse.ArgumentParser:
         help=f"Ollama embedding model (default: {DEFAULT_EMBED_MODEL})",
     )
     p.add_argument(
-        "--ollama-url",
-        default=cfg.get("ollama_url", DEFAULT_OLLAMA_URL),
+        "--llm-url",
+        default=cfg.get("llm_url", DEFAULT_LLM_URL),
         metavar="URL",
-        help=f"Ollama base URL (default: {DEFAULT_OLLAMA_URL})",
+        help=f"LLM API base URL (default: {DEFAULT_LLM_URL})",
     )
     p.add_argument(
         "--collection",
