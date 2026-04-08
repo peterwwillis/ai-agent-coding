@@ -28,6 +28,7 @@ install: $(T_INSTALL) install-tools
 install-tools:
 	set -eux ; \
 	for tool in $(MISE_INSTALL_TOOLS) ; do \
+		mise install $(MISE_INSTALL_ARGS) $$tool ; \
 		mise use -g $$tool ; \
 	done
 	set -ux ; if [ -r .tool-versions ] ; then \
