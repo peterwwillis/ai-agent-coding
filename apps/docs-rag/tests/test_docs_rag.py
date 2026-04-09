@@ -21,6 +21,8 @@ import pytest
 # Allow importing the script as a module (it has a hyphen in the name).
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 rag = importlib.import_module("docs-rag")
+import embed
+import llm
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -446,13 +448,13 @@ class TestBuildRagPrompt:
 
 class TestGetEmbedding:
     def test_returns_list_of_floats(self):
-        fake_response = json.dumps({"embedding": [0.1, 0.2, 0.3]}).encode()
+        fake_response = json.dumps({"data": [{"embedding": [0.1, 0.2, 0.3]}]}).encode()
         with patch("urllib.request.urlopen") as mock_open:
             mock_cm = MagicMock()
             mock_cm.__enter__ = MagicMock(return_value=MagicMock(read=MagicMock(return_value=fake_response)))
             mock_cm.__exit__ = MagicMock(return_value=False)
             mock_open.return_value = mock_cm
-            result = rag.get_embedding("hello", "nomic-embed-text", "http://localhost:11434")
+            result = embed.APIEmbeddingBackend("http://localhost:11434", "nomic-embed-text").embed("hello")
         assert result == [0.1, 0.2, 0.3]
 
     def test_raises_on_missing_embedding_key(self):
@@ -462,13 +464,13 @@ class TestGetEmbedding:
             mock_cm.__enter__ = MagicMock(return_value=MagicMock(read=MagicMock(return_value=fake_response)))
             mock_cm.__exit__ = MagicMock(return_value=False)
             mock_open.return_value = mock_cm
-            with pytest.raises(ValueError, match="no embedding"):
-                rag.get_embedding("hello", "nomic-embed-text", "http://localhost:11434")
+            with pytest.raises(RuntimeError, match="API returned no embedding"):
+                embed.APIEmbeddingBackend("http://localhost:11434", "nomic-embed-text").embed("hello")
 
-    def test_raises_system_exit_on_network_error(self):
+    def test_raises_on_network_error(self):
         with patch("urllib.request.urlopen", side_effect=urllib.error.URLError("refused")):
-            with pytest.raises(SystemExit, match="Cannot reach Ollama"):
-                rag.get_embedding("hello", "nomic-embed-text", "http://localhost:11434")
+            with pytest.raises(RuntimeError, match="HTTP request"):
+                embed.APIEmbeddingBackend("http://localhost:11434", "model").embed("hello")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -478,27 +480,27 @@ class TestGetEmbedding:
 
 class TestLlmGenerate:
     def test_returns_response_field(self):
-        fake_response = json.dumps({"response": "The answer is 42."}).encode()
+        fake_response = json.dumps({"choices": [{"message": {"content": "The answer is 42."}}]}).encode()
         with patch("urllib.request.urlopen") as mock_open:
             mock_cm = MagicMock()
             mock_cm.__enter__ = MagicMock(return_value=MagicMock(read=MagicMock(return_value=fake_response)))
             mock_cm.__exit__ = MagicMock(return_value=False)
             mock_open.return_value = mock_cm
-            result = rag.llm_generate("prompt text", "llama3.2", "http://localhost:11434")
+            result = llm.llm_generate("prompt text", "llama3.2", "http://localhost:11434")
         assert result == "The answer is 42."
 
-    def test_returns_empty_string_when_no_response_key(self):
-        fake_response = json.dumps({"done": True}).encode()
+    def test_raises_when_no_choices(self):
+        fake_response = json.dumps({}).encode()
         with patch("urllib.request.urlopen") as mock_open:
             mock_cm = MagicMock()
             mock_cm.__enter__ = MagicMock(return_value=MagicMock(read=MagicMock(return_value=fake_response)))
             mock_cm.__exit__ = MagicMock(return_value=False)
             mock_open.return_value = mock_cm
-            result = rag.llm_generate("prompt", "model", "http://localhost:11434")
-        assert result == ""
+            with pytest.raises(RuntimeError, match="no response"):
+                llm.llm_generate("prompt", "model", "http://localhost:11434")
 
     def test_includes_system_prompt_in_payload(self):
-        fake_response = json.dumps({"response": "ok"}).encode()
+        fake_response = json.dumps({"choices": [{"message": {"content": "ok"}}]}).encode()
         captured = {}
 
         def fake_urlopen(req, timeout=None):
@@ -509,8 +511,8 @@ class TestLlmGenerate:
             return mock_cm
 
         with patch("urllib.request.urlopen", side_effect=fake_urlopen):
-            rag.llm_generate("prompt", "model", "http://localhost:11434", system="Be helpful")
-        assert captured["payload"]["system"] == "Be helpful"
+            llm.llm_generate("prompt", "model", "http://localhost:11434", system="Be helpful")
+        assert captured["payload"]["messages"][0]["content"] == "Be helpful"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -832,11 +834,11 @@ class TestLoadConfig:
 
 class TestConfigDefaults:
     def test_shared_setting_overrides_code_default(self):
-        cfg = {"embed_model": "custom-embed", "ollama_url": "http://myhost:11434"}
+        cfg = {"embed_model": "custom-embed", "llm_url": "http://myhost:11434"}
         parser = rag.make_parser(config=cfg)
         args = parser.parse_args(["ingest"])
         assert args.embed_model == "custom-embed"
-        assert args.ollama_url == "http://myhost:11434"
+        assert args.llm_url == "http://myhost:11434"
 
     def test_cli_flag_overrides_config(self):
         cfg = {"embed_model": "custom-embed"}

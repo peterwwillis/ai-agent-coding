@@ -291,6 +291,11 @@ models:
     notes: HF model card does not fix params; HF discussion suggests low temperature for deterministic code.
 
   llama3.2:
+    capabilities: [ text ]
+    size: small
+    params: 1B
+    released: 2024-09
+    knowledge_cutoff: 2024-06
     modes:
       general:
         temp: 0.2

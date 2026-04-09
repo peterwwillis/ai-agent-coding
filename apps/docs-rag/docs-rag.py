@@ -86,6 +86,7 @@ Usage examples
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import gzip
 import json
 import os
@@ -157,6 +158,7 @@ DEFAULT_MAN_DIRS: List[str] = default_man_dirs()
 DEFAULT_DOC_DIRS: List[str] = default_doc_dirs()
 DEFAULT_INFO_DIRS: List[str] = default_info_dirs()
 DEFAULT_EMBED_MODEL = "nomic-embed-text"
+DEFAULT_LOCAL_EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 DEFAULT_CHAT_MODEL = "llama3.2"
 DEFAULT_LLM_URL = "http://localhost:11434/v1"
 DEFAULT_COLLECTION = "docs-pages"
@@ -222,91 +224,16 @@ def load_config(path: Path) -> Dict:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Embedding backends
+# Embedding backends (imported from embed.py)
 # ─────────────────────────────────────────────────────────────────────────────
 
-class EmbeddingBackend:
-    """Abstract base class for embedding backends."""
-
-    def embed(self, text: str) -> List[float]:
-        """Return an embedding vector for a single text."""
-        raise NotImplementedError
-
-    def embed_batch(self, texts: List[str], workers: int = 4) -> List[Optional[List[float]]]:
-        """Return embedding vectors for multiple texts in parallel."""
-        raise NotImplementedError
-
-
-class APIEmbeddingBackend(EmbeddingBackend):
-    """Use OpenAI-compatible API for embeddings (e.g., Ollama, LM Studio)."""
-
-    def __init__(self, url: str, model: str):
-        self.url = url.rstrip("/")
-        self.model = model
-
-    def embed(self, text: str) -> List[float]:
-        url = f"{self.url}/embeddings"
-        resp = _http_post(url, {"model": self.model, "input": text})
-        data = resp.get("data", [])
-        if not data:
-            raise ValueError(f"API returned no embedding for model '{self.model}'")
-        return data[0].get("embedding", [])
-
-    def embed_batch(self, texts: List[str], workers: int = 4) -> List[Optional[List[float]]]:
-        results: List[Optional[List[float]]] = [None] * len(texts)
-
-        def embed_one(idx: int, text: str) -> Tuple[int, Optional[List[float]]]:
-            try:
-                return (idx, self.embed(text))
-            except Exception:
-                return (idx, None)
-
-        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
-            futures = {executor.submit(embed_one, i, t): i for i, t in enumerate(texts)}
-            for future in concurrent.futures.as_completed(futures):
-                idx, emb = future.result()
-                results[idx] = emb
-        return results
-
-
-class LocalEmbeddingBackend(EmbeddingBackend):
-    """Use sentence-transformers for CPU-only local embeddings."""
-
-    def __init__(self, model_name: str = "all-MiniLM-L6-v2"):
-        self.model_name = model_name
-        self._model = None
-
-    @property
-    def model(self):
-        if self._model is None:
-            try:
-                from sentence_transformers import SentenceTransformer
-            except ImportError:
-                raise SystemExit(
-                    "ERROR: sentence-transformers not installed.\n"
-                    "  Install it with: pip install sentence-transformers"
-                )
-            self._model = SentenceTransformer(self.model_name)
-        return self._model
-
-    def embed(self, text: str) -> List[float]:
-        return self.model.encode(text, normalize_embeddings=True).tolist()
-
-    def embed_batch(self, texts: List[str], workers: int = 4) -> List[Optional[List[float]]]:
-        embeddings = self.model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
-        return embeddings.tolist()
-
-
-def get_embedding_backend(
-    backend: str,
-    model: str,
-    llm_url: str,
-) -> EmbeddingBackend:
-    """Factory function to create the appropriate embedding backend."""
-    if backend == "local":
-        return LocalEmbeddingBackend(model)
-    else:
-        return APIEmbeddingBackend(llm_url, model)
+from embed import (
+    EmbeddingBackend,
+    APIEmbeddingBackend,
+    LocalEmbeddingBackend,
+    TFIDFEmbeddingBackend,
+    get_embedding_backend,
+)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1184,15 +1111,15 @@ def _shared_parser(cfg: Optional[Dict] = None) -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--embed-backend",
-        choices=["api", "local"],
+        choices=["api", "local", "fastembed"],
         default="api",
-        help="Embedding backend: api (HTTP) or local (CPU, default: api)",
+        help="Embedding backend: api (HTTP), local (sentence-transformers), fastembed (lightweight)",
     )
     p.add_argument(
         "--embed-model",
         default=cfg.get("embed_model", DEFAULT_EMBED_MODEL),
         metavar="MODEL",
-        help=f"Embedding model (default: {DEFAULT_EMBED_MODEL})",
+        help=f"Embedding model (default: {DEFAULT_EMBED_MODEL}, use sentence-transformers/* for --embed-backend local)",
     )
     p.add_argument(
         "--llm-url",

@@ -33,9 +33,12 @@ docs-rag.py       # CLI entry point
 
 ```bash
 poetry install                # install dependencies (chromadb)
-# Optional: sentence-transformers for local CPU embeddings
 # LLM server with OpenAI-compatible API (LM Studio, Ollama, LocalAI, etc.)
 ```
+
+Optional embedding backends:
+- `local`: sentence-transformers (CPU) - `pip install sentence-transformers`
+- `fastembed`: FastEmbed (lighter, CPU-first, optional GPU) - `pip install fastembed`
 
 ## Quick Start
 
@@ -58,12 +61,13 @@ poetry run ./docs-rag.py server --port 8080
 
 ## Embedding Backends
 
-Two embedding backends are available:
+Three embedding backends are available:
 
 | Backend | Description | Use case |
 |---------|-------------|----------|
 | `api` (default) | OpenAI-compatible API via HTTP | Use with Ollama, LM Studio, LocalAI |
 | `local` | sentence-transformers (CPU-only) | No server needed, works offline |
+| `fastembed` | FastEmbed (lightweight, CPU-first) | Fast, smaller models, optional GPU support |
 
 ```bash
 # Use API backend (default)
@@ -71,6 +75,9 @@ poetry run ./docs-rag.py query "question"
 
 # Use local CPU backend
 poetry run ./docs-rag.py query "question" --embed-backend local
+
+# Use fastembed backend
+poetry run ./docs-rag.py query "question" --embed-backend fastembed
 ```
 
 ## Options
