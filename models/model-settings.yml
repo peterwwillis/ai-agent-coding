@@ -13,7 +13,7 @@ models:
   # Define some "macros" for common model families
   #
   Qwen3.5: &Qwen3_5
-    capabilities: [ thinking, text, vision, moe ]
+    capabilities: [thinking, text, vision, moe]
     modes:
       thinking-code: &Qwen3_5_think
         thinking: true
@@ -45,12 +45,16 @@ models:
         min_p: 0.0
         presence_penalty: 1.5
         repetition_penalty: 1.0
+    size: medium
+    params: 35B
+    released: 2024-12
+    knowledge_cutoff: 2024-10
     sources:
-      - https://unsloth.ai/docs/models/qwen3.5
-      - https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/discussions/10
+    - https://unsloth.ai/docs/models/qwen3.5
+    - https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/discussions/10
 
   Qwen3: &Qwen3
-    capabilities: [ thinking, text ]
+    capabilities: [thinking, text]
     modes:
       thinking: &Qwen_3_think
         thinking: true
@@ -64,9 +68,13 @@ models:
         suggested_complex_out_t: 81920
         suggested_ctx: 131072
         max_ctx: 262144
+    size: medium
+    params: 235B
+    released: 2025-05
+    knowledge_cutoff: 2025-02
     sources:
-      - https://qwen.readthedocs.io/en/latest/getting_started/quickstart.html
-      - https://huggingface.co/Qwen/Qwen3-0.6B
+    - https://qwen.readthedocs.io/en/latest/getting_started/quickstart.html
+    - https://huggingface.co/Qwen/Qwen3-0.6B
 
   Qwen3-Coder-Next: &Qwen_3_Coder_Next
     modes:
@@ -74,10 +82,14 @@ models:
         temp: 1.0
         top_p: 0.95
         top_k: 40
-        repetition_penalty: null
+        repetition_penalty:
+    size: large
+    params: 480B
+    released: 2025-05
+    knowledge_cutoff: 2025-02
     sources:
-      - https://huggingface.co/Qwen/Qwen3-Coder-Next-Base
-      - https://unsloth.ai/docs/models/qwen3-coder-next
+    - https://huggingface.co/Qwen/Qwen3-Coder-Next-Base
+    - https://unsloth.ai/docs/models/qwen3-coder-next
 
   Qwen3-Coder: &Qwen_3_Coder
     modes:
@@ -86,8 +98,12 @@ models:
         top_p: 0.8
         top_k: 20
         repetition_penalty: 1.05
+    size: large
+    params: 480B
+    released: 2025-01
+    knowledge_cutoff: 2024-10
     sources:
-      - https://huggingface.co/Qwen/Qwen3-Coder-480B-A35B-Instruct
+    - https://huggingface.co/Qwen/Qwen3-Coder-480B-A35B-Instruct
 
   Phi-4: &Phi_4
     modes:
@@ -96,14 +112,23 @@ models:
         top_p: 0.95
         top_k: 50
         do_sample: true
+    size: small
+    params: 3.8B
+    released: 2025-02
+    knowledge_cutoff: 2024-06   size: small
+    params: 3.8B
+    released: 2025-02
+    knowledge_cutoff: 2024-06
     sources:
-      - https://huggingface.co/microsoft/Phi-4-mini-reasoning
-      - https://huggingface.co/microsoft/Phi-4-reasoning-plus
+    - https://huggingface.co/microsoft/Phi-4-mini-reasoning
+    - https://huggingface.co/microsoft/Phi-4-reasoning-plus
+
 
   #################################################################################
   # Now the normal models
   #
   #
+
   hf.co/unsloth/Qwen3.5-9B-GGUF:
     <<: *Qwen3_5
     notes: Unsloth Qwen3.5 docs define thinking vs non-thinking settings.
@@ -122,8 +147,9 @@ models:
 
   hf.co/unsloth/Qwen3.5-35B-A3B-GGUF:
     <<: *Qwen3_5
-  
-    notes: Documentation suggests different settings for coding and general tasks, thinking and instruct.
+    notes: |
+      Documentation suggests different settings for coding and general 
+      tasks, thinking and instruct.
 
 
   hf.co/unsloth/Qwen3.5-27B-GGUF:
@@ -133,10 +159,14 @@ models:
     modes:
       thinking:
         <<: *Qwen_3_think
+    size: medium
+    params: 30B
+    released: 2025-07
+    knowledge_cutoff: 2025-02
     sources:
-      - https://huggingface.co/unsloth/Qwen3-30B-A3B-Thinking-2507-GGUF
-      - https://qwen.readthedocs.io/en/latest/getting_started/quickstart.html
-      - https://huggingface.co/Qwen/Qwen3-0.6B
+    - https://huggingface.co/unsloth/Qwen3-30B-A3B-Thinking-2507-GGUF
+    - https://qwen.readthedocs.io/en/latest/getting_started/quickstart.html
+    - https://huggingface.co/Qwen/Qwen3-0.6B
     notes: |
       Docs suggest standardizing the output format.
       For multi-turn conversations, remove thinking part of output.
@@ -146,9 +176,13 @@ models:
     modes:
       thinking:
         <<: *Qwen_3_think
+    size: small
+    params: 4B
+    released: 2025-05
+    knowledge_cutoff: 2025-02
     sources:
-      - https://qwen.readthedocs.io/en/latest/getting_started/quickstart.html
-      - https://huggingface.co/Qwen/Qwen3-0.6B
+    - https://qwen.readthedocs.io/en/latest/getting_started/quickstart.html
+    - https://huggingface.co/Qwen/Qwen3-0.6B
     notes: |
       Qwen3-4B-Thinking-2507 is text-only, and is better at deep reasoning and math tasks
       than Qwen3.5-4B (which is for more general tasks), but may be slower due to thinking.
@@ -168,11 +202,17 @@ models:
         top_p: 0.8
         top_k: 20
         repetition_penalty: 1.0
+    size: small
+    params: 4B
+    released: 2024-11
+    knowledge_cutoff: 2024-08
     sources:
-      - https://huggingface.co/fluently-lm/FluentlyLM-Prinum
-      - https://huggingface.co/fluently-lm/FluentlyLM-Prinum-Q4_K_M-GGUF
-      - https://qwen.readthedocs.io/en/latest/getting_started/quickstart.html
-    notes: FluentlyLM-Prinum model card does not specify sampling params; using official Qwen defaults since base model is Qwen2.5.
+    - https://huggingface.co/fluently-lm/FluentlyLM-Prinum
+    - https://huggingface.co/fluently-lm/FluentlyLM-Prinum-Q4_K_M-GGUF
+    - https://qwen.readthedocs.io/en/latest/getting_started/quickstart.html
+    notes: |
+      FluentlyLM-Prinum model card does not specify sampling params; using 
+      official Qwen defaults since base model is Qwen2.5.
 
   hf.co/unsloth/gemma-3-27b-it-qat-GGUF:
     modes:
@@ -180,9 +220,13 @@ models:
         temp: 1.0
         top_p: 0.95
         top_k: 64
+    size: large
+    params: 27B
+    released: 2025-03
+    knowledge_cutoff: 2025-01
     sources:
-      - https://huggingface.co/google/gemma-3-12b-it/discussions/25
-      - https://huggingface.co/google/gemma-3-27b-it/tree/main
+    - https://huggingface.co/google/gemma-3-12b-it/discussions/25
+    - https://huggingface.co/google/gemma-3-27b-it/tree/main
 
   gemma2:
     modes:
@@ -190,9 +234,13 @@ models:
         temp: 1.0
         top_p: 0.95
         top_k: 64
+    size: small
+    params: 2B
+    released: 2024-10
+    knowledge_cutoff: 2024-06
     sources:
-      - https://huggingface.co/google/gemma-2-2b-it/discussions/73
-      - https://huggingface.co/google/gemma-2-2b
+    - https://huggingface.co/google/gemma-2-2b-it/discussions/73
+    - https://huggingface.co/google/gemma-2-2b
 
   hf.co/unsloth/Nemotron-3-Nano-30B-A3B-GGUF:
     modes:
@@ -206,35 +254,49 @@ models:
         top_p: 0.95
         top_k: 20
         repetition_penalty: 1.1
+    size: medium
+    params: 30B total, 3B active
+    released: 2024-11
+    knowledge_cutoff: 2024-08
     sources:
-      - https://unsloth.ai/docs/models/tutorials/nemotron-3
-      - https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16
+    - https://unsloth.ai/docs/models/tutorials/nemotron-3
+    - https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16
 
   hf.co/unsloth/Ministral-3-14B-Reasoning-2512-GGUF:
     modes:
       reasoning:
         temp: 0.7
         top_p: 0.95
-        top_k: null
+        top_k:
+    size: medium
+    params: 14B
+    released: 2025-12
+    knowledge_cutoff: 2025-10
     sources:
-      - https://unsloth.ai/docs/models/tutorials/ministral-3
-      - https://huggingface.co/mistralai/Ministral-3-14B-Reasoning-2512
+    - https://unsloth.ai/docs/models/tutorials/ministral-3
+    - https://huggingface.co/mistralai/Ministral-3-14B-Reasoning-2512
     notes: Official docs specify temperature/top_p; top_k not specified.
 
   hf.co/unsloth/Ministral-3-14B-Instruct-2512-GGUF:
     modes:
       instruct:
         temp: 0.1
-        top_p: null
-        top_k: null
+        top_p:
+    size: medium
+    params: 14B
+    released: 2025-12
+    knowledge_cutoff: 2025-10
+        top_k:
     sources:
-      - https://unsloth.ai/docs/models/tutorials/ministral-3
-      - https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512
-    notes: Official docs emphasize low temperature (<0.1); top_p/top_k not specified.
+    - https://unsloth.ai/docs/models/tutorials/ministral-3
+    - https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512
+    notes: Official docs emphasize low temperature (<0.1); top_p/top_k not 
+      specified.
 
   hf.co/unsloth/Phi-4-mini-reasoning-GGUF:
     <<: *Phi_4
-    notes: Phi-4-mini-reasoning card does not list params; using official Phi-4-reasoning-plus recommended settings.
+    notes: Phi-4-mini-reasoning card does not list params; using official 
+      Phi-4-reasoning-plus recommended settings.
 
   hf.co/unsloth/Phi-4-reasoning-plus-GGUF:
     <<: *Phi_4
@@ -247,25 +309,33 @@ models:
         top_k: 40
         repetition_penalty: 1.1
         do_sample: true
+    size: small
+    params: 3.5B
+    released: 2024-06
+    knowledge_cutoff: 2024-03
     sources:
-      - https://huggingface.co/microsoft/Phi-3.5-mini-instruct
+    - https://huggingface.co/microsoft/Phi-3.5-mini-instruct
 
   hf.co/unsloth/GLM-4.7-Flash-GGUF:
     modes:
       general:
         temp: 1.0
         top_p: 0.95
-        top_k: null
+        top_k:
         repetition_penalty: 1.0
       tool_calling:
         temp: 0.7
         top_p: 1.0
-        top_k: null
+        top_k:
         repetition_penalty: 1.0
+    size: medium
+    params: 8B
+    released: 2025-04
+    knowledge_cutoff: 2025-01
     sources:
-      - https://unsloth.ai/docs/models/glm-4.7-flash
-      - https://huggingface.co/zai-org/GLM-4.7-Flash
-      - https://huggingface.co/zai-org/GLM-4.7-Flash/discussions/6
+    - https://unsloth.ai/docs/models/glm-4.7-flash
+    - https://huggingface.co/zai-org/GLM-4.7-Flash
+    - https://huggingface.co/zai-org/GLM-4.7-Flash/discussions/6
     notes: HF generation_config sets temperature=1.0; top_k not specified.
 
   qwen2.5:
@@ -275,9 +345,13 @@ models:
         top_p: 0.8
         top_k: 20
         repetition_penalty: 1.0
+    size: small
+    params: 1.5B
+    released: 2024-09
+    knowledge_cutoff: 2024-06
     sources:
-      - https://qwen.readthedocs.io/en/latest/getting_started/quickstart.html
-      - https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct
+    - https://qwen.readthedocs.io/en/latest/getting_started/quickstart.html
+    - https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct
 
   hf.co/unsloth/Qwen2.5-Coder-7B-Instruct-GGUF:
     modes:
@@ -285,13 +359,18 @@ models:
         temp: 0.2
         top_p: 0.9
         top_k: 50
+    size: small
+    params: 7B
+    released: 2024-09
+    knowledge_cutoff: 2024-06
     sources:
-      - https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct
-      - https://discuss.huggingface.co/t/qwen-2-5-coder-7b-best-inference-hyperparameters/129008
-    notes: HF model card does not fix params; HF discussion suggests low temperature for deterministic code.
+    - https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct
+    - https://discuss.huggingface.co/t/qwen-2-5-coder-7b-best-inference-hyperparameters/129008
+    notes: HF model card does not fix params; HF discussion suggests low 
+      temperature for deterministic code.
 
   llama3.2:
-    capabilities: [ text ]
+    capabilities: [text]
     size: small
     params: 1B
     released: 2024-09
@@ -303,9 +382,11 @@ models:
         top_k: 50
         do_sample: false
     sources:
-      - https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct
-      - https://github.com/huggingface/huggingface-llama-recipes
-    notes: Meta Llama 3.2 cards do not publish fixed sampling params; HF llama-recipes recommend low temperature for deterministic outputs.
+    - https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct
+    - https://github.com/huggingface/huggingface-llama-recipes
+    notes: |
+      Meta Llama 3.2 cards do not publish fixed sampling params; HF 
+      llama-recipes recommend low temperature for deterministic outputs.
 
   #################################################################################
   # Small Open Weight Models (Tiny, Small, Medium)
@@ -315,16 +396,20 @@ models:
   # === TINY MODELS (~1B parameters) ===
 
   SmolLM2-1.7B-Instruct:
-    capabilities: [ text ]
+    capabilities: [text]
     modes:
       general:
         temp: 0.2
         top_p: 0.9
-        top_k: null
+        top_k:
         do_sample: true
+    size: small
+    params: 1.7B
+    released: 2025-02
+    knowledge_cutoff: 2024-10
     sources:
-      - https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct
-      - https://arxiv.org/abs/2502.02737
+    - https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct
+    - https://arxiv.org/abs/2502.02737
     notes: |
       Best for: on-device deployment, lightweight tasks, text rewriting, summarization, function calling.
       Apache 2.0 license. Text-only, primarily English. 135M and 360M variants also available.
@@ -341,23 +426,27 @@ models:
   # === SMALL MODELS (~3-4B parameters) ===
 
   SmolLM3-3B:
-    capabilities: [ text, thinking ]
+    capabilities: [text, thinking]
     modes:
       thinking:
         thinking: true
         temp: 0.6
         top_p: 0.95
-        top_k: null
+        top_k:
         repetition_penalty: 1.0
       instruct:
         thinking: false
         temp: 0.6
         top_p: 0.95
-        top_k: null
+        top_k:
         repetition_penalty: 1.0
+    size: small
+    params: 3B
+    released: 2025-07
+    knowledge_cutoff: 2025-04
     sources:
-      - https://huggingface.co/HuggingFaceTB/SmolLM3-3B
-      - https://huggingface.co/blog/smollm3
+    - https://huggingface.co/HuggingFaceTB/SmolLM3-3B
+    - https://huggingface.co/blog/smollm3
     notes: |
       Best for: general tasks, coding, reasoning, multilingual (EN, FR, ES, DE, IT, PT).
       Dual-mode reasoning: use /think for complex tasks, /no_think for fast responses.
@@ -366,16 +455,20 @@ models:
       Competitive with 4B models while being more efficient.
 
   Phi-4-mini-instruct:
-    capabilities: [ text ]
+    capabilities: [text]
     modes:
       general:
         temp: 0.0
         top_p: 1.0
-        top_k: null
+        top_k:
         do_sample: false
+    size: small
+    params: 3.8B
+    released: 2025-02
+    knowledge_cutoff: 2024-06
     sources:
-      - https://huggingface.co/microsoft/Phi-4-mini-instruct
-      - https://arxiv.org/abs/2503.01743
+    - https://huggingface.co/microsoft/Phi-4-mini-instruct
+    - https://arxiv.org/abs/2503.01743
     notes: |
       Best for: reasoning, math, logic, latency-bound scenarios, compute-constrained environments.
       MIT license (commercially usable). 128K context, supports 24 languages.
@@ -385,19 +478,23 @@ models:
       Performs best with deterministic output (temp=0.0) per official docs.
 
   Ministral-3-3B-Instruct-2512:
-    capabilities: [ text, vision ]
+    capabilities: [text, vision]
     modes:
       instruct:
         temp: 0.1
-        top_p: null
-        top_k: null
+        top_p:
+        top_k:
       reasoning:
         temp: 0.7
         top_p: 0.95
-        top_k: null
+        top_k:
+    size: tiny
+    params: 3.4B
+    released: 2025-12
+    knowledge_cutoff: 2025-10
     sources:
-      - https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512
-      - https://mistral.ai/news/mistral-3/
+    - https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512
+    - https://mistral.ai/news/mistral-3/
     notes: |
       Best for: edge deployment, lightweight vision tasks, agents, function calling.
       Apache 2.0 license. Multimodal (text + images), 256K context.
@@ -417,45 +514,57 @@ models:
     <<: *Qwen3_5
 
   Ministral-3-8B-Instruct:
-    capabilities: [ text, vision ]
+    capabilities: [text, vision]
     modes:
       instruct:
         temp: 0.1
-        top_p: null
-        top_k: null
+        top_p:
+        top_k:
+    size: small
+    params: 8B
+    released: 2025-12
+    knowledge_cutoff: 2025-10
     sources:
-      - https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512
-      - https://mistral.ai/news/mistral-3/
+    - https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512
+    - https://mistral.ai/news/mistral-3/
     notes: |
       Best for: edge to mid-range deployment, multimodal tasks, agents.
       Apache 2.0 license. 256K context, multimodal (text + images).
       Better vision and reasoning than 3B variant while still edge-deployable.
 
   Ministral-3-14B-Instruct:
-    capabilities: [ text, vision ]
+    capabilities: [text, vision]
     modes:
       instruct:
         temp: 0.1
-        top_p: null
-        top_k: null
+        top_p:
+        top_k:
+    size: medium
+    params: 14B
+    released: 2025-12
+    knowledge_cutoff: 2025-10
     sources:
-      - https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512
-      - https://mistral.ai/news/mistral-3/
+    - https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512
+    - https://mistral.ai/news/mistral-3/
     notes: |
       Best for: complex reasoning, coding, general tasks, agent workflows.
       Apache 2.0 license. 256K context, multimodal. Best cost-to-performance ratio in class.
       Reasoning variant available for math/reasoning (85% on AIME '25).
 
   Mistral-3-8B:
-    capabilities: [ text, vision ]
+    capabilities: [text, vision]
     modes:
       general:
         temp: 0.7
         top_p: 0.95
-        top_k: null
+        top_k:
+    size: small
+    params: 8B
+    released: 2025-12
+    knowledge_cutoff: 2025-10
     sources:
-      - https://huggingface.co/mistralai/Mistral-3-8B-Base-2506
-      - https://mistral.ai/news/mistral-3/
+    - https://huggingface.co/mistralai/Mistral-3-8B-Base-2506
+    - https://mistral.ai/news/mistral-3/
     notes: |
       Best for: general tasks, multilingual (40+ languages), multimodal understanding.
       Apache 2.0 license. State-of-the-art small dense model.
@@ -467,14 +576,18 @@ models:
   #################################################################################
 
   Qwen3-Embedding-8B:
-    capabilities: [ embedding ]
+    capabilities: [embedding]
     modes:
       retrieval:
         # Task-specific instruction improves retrieval by 1-5%
-        instruction: "Instruct: Represent this document for retrieval"
-        query_instruction: "Instruct: Represent this query for retrieval"
+        instruction: 'Instruct: Represent this document for retrieval'
+        query_instruction: 'Instruct: Represent this query for retrieval'
+    size: medium
+    params: 8B
+    released: 2025-05
+    knowledge_cutoff: 2025-02
     sources:
-      - https://huggingface.co/Qwen/Qwen3-Embedding-8B
+    - https://huggingface.co/Qwen/Qwen3-Embedding-8B
     notes: |
       Best for: self-hosted multilingual retrieval, highest MTEB multilingual score (70.58).
       Apache 2.0 license. 32K context, 7168 dimensions (flexible down to 32 via Matryoshka).
@@ -482,13 +595,17 @@ models:
       Use task-specific instructions at inference for +1-5% retrieval improvement.
 
   BGE-M3:
-    capabilities: [ embedding ]
+    capabilities: [embedding]
     modes:
       dense:
         dimensions: 1024
         max_tokens: 8192
+    size: small
+    params: 568M
+    released: 2024-03
+    knowledge_cutoff: 2023-12
     sources:
-      - https://huggingface.co/BAAI/bge-m3
+    - https://huggingface.co/BAAI/bge-m3
     notes: |
       Best for: hybrid retrieval (dense + sparse + multi-vector from single model).
       MIT license. 100+ languages, 8K context, 568M parameters.
@@ -496,13 +613,17 @@ models:
       Needs vector store supporting multiple vector types (Qdrant, Weaviate).
 
   NV-Embed-v2:
-    capabilities: [ embedding ]
+    capabilities: [embedding]
     modes:
       retrieval:
         dimensions: 4096
         max_tokens: 32768
+    size: large
+    params: 7.85B
+    released: 2025-01
+    knowledge_cutoff: 2024-10
     sources:
-      - https://huggingface.co/nvidia/NV-Embed-v2
+    - https://huggingface.co/nvidia/NV-Embed-v2
     notes: |
       Best for: research, non-commercial English retrieval (MTEB 69.32).
       CC-BY-NC-4.0 license (non-commercial only). 32K context, 7.85B params.
@@ -510,13 +631,17 @@ models:
       Requires 16GB+ VRAM. English-only, no multilingual.
 
   Nomic-embed-text-v1.5:
-    capabilities: [ embedding ]
+    capabilities: [embedding]
     modes:
       general:
         dimensions: 768
         max_tokens: 8192
+    size: tiny
+    params: 137M
+    released: 2024-11
+    knowledge_cutoff: 2024-08
     sources:
-      - https://huggingface.co/nomic-ai/nomic-embed-text-v1.5
+    - https://huggingface.co/nomic-ai/nomic-embed-text-v1.5
     notes: |
       Best for: fully transparent/auditable embeddings (weights + code + training data public).
       Apache 2.0 license. 8K context, 137M parameters (runs on CPU).
@@ -524,14 +649,18 @@ models:
       English focus; multilingual performance below larger models.
 
   all-MiniLM-L6-v2:
-    capabilities: [ embedding ]
+    capabilities: [embedding]
     modes:
       general:
         temp: 0.0
         dimensions: 384
         max_tokens: 512
+    size: tiny
+    params: 22M
+    released: 2022-08
+    knowledge_cutoff: 2022-05
     sources:
-      - https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
+    - https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
     notes: |
       Best for: prototyping, CPU-only, sub-10ms latency requirements.
       Apache 2.0 license. MTEB 56.3, 384 dimensions, 512 tokens.
@@ -544,29 +673,37 @@ models:
   #################################################################################
 
   Phi-4-reasoning-vision-15B:
-    capabilities: [ text, vision, reasoning ]
+    capabilities: [text, vision, reasoning]
     modes:
       reasoning:
         thinking: true
         temp: 0.7
         top_p: 0.95
+    size: medium
+    params: 15B
+    released: 2026-03
+    knowledge_cutoff: 2025-06
     sources:
-      - https://huggingface.co/microsoft/Phi-4-reasoning-vision-15B
-      - https://arxiv.org/html/2603.03975v1
+    - https://huggingface.co/microsoft/Phi-4-reasoning-vision-15B
+    - https://arxiv.org/html/2603.03975v1
     notes: |
       Best for: compact multimodal reasoning, math with visual context, document understanding.
       MIT license. ~15B parameters. State-of-the-art among compact multimodal models.
       Matches larger models on multimodal reasoning benchmarks.
 
   Gemma-3n-E2B-IT:
-    capabilities: [ text, vision, audio ]
+    capabilities: [text, vision, audio]
     modes:
       general:
         temp: 1.0
         top_p: 0.95
         top_k: 64
+    size: small
+    params: 5B (2B active)
+    released: 2025-03
+    knowledge_cutoff: 2025-01
     sources:
-      - https://huggingface.co/google/gemma-3n-E2B-it
+    - https://huggingface.co/google/gemma-3n-E2B-it
     notes: |
       Best for: on-device multimodal (text + image + audio + video), mobile-first.
       ~5B params with selective activation (2B memory footprint). 140+ languages.
@@ -574,12 +711,16 @@ models:
       E4B variant achieves LMArena score over 1300, surpasses Llama 4 Maverick 17B.
 
   Ministral-3-3B-Vision-2512:
-    capabilities: [ text, vision ]
+    capabilities: [text, vision]
     modes:
       instruct:
         temp: 0.1
+    size: tiny
+    params: 3.8B
+    released: 2025-12
+    knowledge_cutoff: 2025-10
     sources:
-      - https://huggingface.co/mistralai/Ministral-3-3B-Vision-2512
+    - https://huggingface.co/mistralai/Ministral-3-3B-Vision-2512
     notes: |
       Best for: edge multimodal, lightweight vision tasks.
       Apache 2.0 license. 3.4B language + 0.4B vision encoder.
@@ -594,16 +735,20 @@ models:
   # === Speech-to-Text (STT) ===
 
   Whisper:
-    capabilities: [ audio, stt ]
+    capabilities: [audio, stt]
     modes:
       base:
-        language: null  # null = auto-detect
+        language:       # null = auto-detect
         task: transcribe
         beam_size: 5
         best_of: 5
+    size: small
+    params: 74M
+    released: 2022-09
+    knowledge_cutoff: 2022-05
     sources:
-      - https://huggingface.co/openai/whisper-base
-      - https://github.com/openai/whisper
+    - https://huggingface.co/openai/whisper-base
+    - https://github.com/openai/whisper
     notes: |
       Best for: general-purpose speech recognition, multilingual transcription.
       Multiple sizes: tiny (39M), base (74M), small (244M), medium (769M), large (1550M).
@@ -611,24 +756,32 @@ models:
       Base model good balance of speed/accuracy for most use cases.
 
   sherpa-onnx-omnilingual-asr:
-    capabilities: [ audio, stt ]
+    capabilities: [audio, stt]
     modes:
       general:
         # Multiple sizes: 300M and 1B parameters
+    size: tiny
+    params: 300M-1B
+    released: 2026-02
+    knowledge_cutoff: 2025-10
     sources:
-      - https://huggingface.co/csukuangfj2/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-2026-02-05
-      - https://huggingface.co/csukuangfj2/sherpa-onnx-omnilingual-asr-1600-languages-1B-ctc-v2-2026-02-05
+    - https://huggingface.co/csukuangfj2/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-2026-02-05
+    - https://huggingface.co/csukuangfj2/sherpa-onnx-omnilingual-asr-1600-languages-1B-ctc-v2-2026-02-05
     notes: |
       Best for: multilingual ASR, 1600+ languages supported.
       CTC-based models. Both 300M and 1B variants available.
       Optimized for ONNX inference - runs efficiently on various hardware.
 
   cohere-transcribe-03-2026:
-    capabilities: [ audio, stt ]
+    capabilities: [audio, stt]
     modes:
       general:
+    size: small
+    params: 1B
+    released: 2026-03
+    knowledge_cutoff: 2026-01
     sources:
-      - https://huggingface.co/CohereLabs/cohere-transcribe-03-2026
+    - https://huggingface.co/CohereLabs/cohere-transcribe-03-2026
     notes: |
       Best for: state-of-the-art open-source transcription accuracy.
       Cohere open-weight model. March 2026 release.
@@ -637,23 +790,31 @@ models:
   # === Text-to-Speech (TTS) ===
 
   espeake:
-    capabilities: [ audio, tts ]
+    capabilities: [audio, tts]
     modes:
       general:
         voice: default
+    size: tiny
+    params: 0.001M
+    released: 2021-01
+    knowledge_cutoff: 2020-12
     sources:
-      - https://github.com/espeak-ng/espeak-ng
+    - https://github.com/espeak-ng/espeak-ng
     notes: |
       Best for: lightweight on-device TTS, embedded systems.
       Open source (GPL). Many languages supported.
       Not neural - sounds robotic but very fast and small.
 
   piper:
-    capabilities: [ audio, tts ]
+    capabilities: [audio, tts]
     modes:
       general:
+    size: tiny
+    params: 100M
+    released: 2023-01
+    knowledge_cutoff: 2022-10
     sources:
-      - https://github.com/rhasspy/piper
+    - https://github.com/rhasspy/piper
     notes: |
       Best for: fast neural TTS on CPU, multiple voices/languages.
       Apache 2.0 license. Fast on CPU, good quality.
@@ -664,13 +825,17 @@ models:
   #################################################################################
 
   gemini-embedding-001:
-    capabilities: [ embedding ]
+    capabilities: [embedding]
     modes:
       general:
         dimensions: 3072  # flexible down to 768
         max_tokens: 2048
+    size: medium
+    params: unknown
+    released: 2025-06
+    knowledge_cutoff: 2025-04
     sources:
-      - https://ai.google.dev/docs/embedding_001
+    - https://ai.google.dev/docs/embedding_001
     notes: |
       Best for: highest MTEB multilingual score among managed APIs (68.32).
       API-only (no self-hosting). Google AI Studio free tier available.
@@ -684,28 +849,36 @@ models:
   # === Google Gemma 4 ===
 
   google/gemma-4-26B-A4B-it:
-    capabilities: [ text, vision, video ]
+    capabilities: [text, vision, video]
     modes:
       general:
         temp: 1.0
         top_p: 0.95
         top_k: 64
+    size: medium
+    params: 25.2B total, 3.8B active
+    released: 2026-04
+    knowledge_cutoff: 2026-03
     sources:
-      - https://huggingface.co/google/gemma-4-26B-A4B-it
+    - https://huggingface.co/google/gemma-4-26B-A4B-it
     notes: |
       Gemma 4 26B A4B - MoE model. 25.2B total params, 3.8B activate per token.
       Best for: multimodal (text+image+video), near-31B quality at lower compute.
       262K context. Apache 2.0 license. Default temp=1.0, top_p=0.95.
 
   google/gemma-4-31B-it:
-    capabilities: [ text, vision, video ]
+    capabilities: [text, vision, video]
     modes:
       general:
         temp: 1.0
         top_p: 0.95
         top_k: 64
+    size: medium
+    params: 30.7B
+    released: 2026-04
+    knowledge_cutoff: 2026-03
     sources:
-      - https://huggingface.co/google/gemma-4-31B-it
+    - https://huggingface.co/google/gemma-4-31B-it
     notes: |
       Gemma 4 31B dense multimodal. 30.7B parameters.
       Best for: text and image input, configurable thinking/reasoning mode.
@@ -714,26 +887,34 @@ models:
   # === Meta Llama 4 ===
 
   meta-llama/Llama-4-Maverick-17B-128E-Instruct:
-    capabilities: [ text, vision ]
+    capabilities: [text, vision]
     modes:
       general:
         temp: 1.0
         top_p: 0.95
+    size: medium
+    params: 17B (MoE)
+    released: 2025-03
+    knowledge_cutoff: 2025-01
     sources:
-      - https://huggingface.co/meta-llama/Llama-4-Maverick-17B-128E-Instruct
+    - https://huggingface.co/meta-llama/Llama-4-Maverick-17B-128E-Instruct
     notes: |
       Llama 4 Maverick - MoE with 128 experts. 1M context window.
       Best for: general instruction following, multimodal input.
       Apache 2.0 license. Vision-enabled.
 
   meta-llama/Llama-4-Scout-17B-16E-Instruct:
-    capabilities: [ text, vision ]
+    capabilities: [text, vision]
     modes:
       general:
         temp: 1.0
         top_p: 0.95
+    size: medium
+    params: 17B (MoE)
+    released: 2025-03
+    knowledge_cutoff: 2025-01
     sources:
-      - https://huggingface.co/meta-llama/Llama-4-Scout-17B-16E-Instruct
+    - https://huggingface.co/meta-llama/Llama-4-Scout-17B-16E-Instruct
     notes: |
       Llama 4 Scout - 16 experts MoE. 327K context.
       Best for: efficient multimodal instruction following.
@@ -742,50 +923,66 @@ models:
   # === Qwen 3 Models ===
 
   Qwen/Qwen3-235B-A22B:
-    capabilities: [ text ]
+    capabilities: [text]
     modes:
       general:
         temp: 0.6
         top_p: 0.95
+    size: large
+    params: 235B total, 22B active
+    released: 2025-05
+    knowledge_cutoff: 2025-02
     sources:
-      - https://huggingface.co/Qwen/Qwen3-235B-A22B
+    - https://huggingface.co/Qwen/Qwen3-235B-A22B
     notes: |
       Qwen3 base model - 235B total params, 22B active (MoE).
       131K context. Apache 2.0 license.
 
   Qwen/Qwen3-235B-A22B-Thinking:
-    capabilities: [ text, thinking ]
+    capabilities: [text, thinking]
     modes:
       thinking:
         thinking: true
         temp: 0.6
         top_p: 0.95
+    size: large
+    params: 235B total, 22B active
+    released: 2025-05
+    knowledge_cutoff: 2025-02
     sources:
-      - https://huggingface.co/Qwen/Qwen3-235B-A22B-Thinking
+    - https://huggingface.co/Qwen/Qwen3-235B-A22B-Thinking
     notes: |
       Qwen3 thinking model with explicit reasoning.
       235B total, 22B active. 131K context.
 
   Qwen/Qwen3-VL-235B-A22B-Instruct:
-    capabilities: [ text, vision ]
+    capabilities: [text, vision]
     modes:
       instruct:
         temp: 0.7
         top_p: 0.8
+    size: large
+    params: 235B total, 22B active
+    released: 2025-05
+    knowledge_cutoff: 2025-02
     sources:
-      - https://huggingface.co/Qwen/Qwen3-VL-235B-A22B-Instruct
+    - https://huggingface.co/Qwen/Qwen3-VL-235B-A22B-Instruct
     notes: |
       Qwen3 Vision-Language - 235B total, 22B active.
       262K context. Best for multimodal tasks.
 
   Qwen/Qwen3-VL-32B-Instruct:
-    capabilities: [ text, vision ]
+    capabilities: [text, vision]
     modes:
       instruct:
         temp: 0.7
         top_p: 0.8
+    size: medium
+    params: 32B
+    released: 2025-05
+    knowledge_cutoff: 2025-02
     sources:
-      - https://huggingface.co/Qwen/Qwen3-VL-32B-Instruct
+    - https://huggingface.co/Qwen/Qwen3-VL-32B-Instruct
     notes: |
       Qwen3 VL 32B - efficient vision-language model.
       131K context. Good balance of capability and efficiency.
@@ -793,39 +990,51 @@ models:
   # === Mistral Models ===
 
   mistralai/Mistral-Small-4-119B-2603:
-    capabilities: [ text, vision ]
+    capabilities: [text, vision]
     modes:
       general:
         temp: 0.7
         top_p: 0.95
+    size: large
+    params: 119B total, 22B active
+    released: 2025-03
+    knowledge_cutoff: 2025-02
     sources:
-      - https://huggingface.co/mistralai/Mistral-Small-4-119B-2603
+    - https://huggingface.co/mistralai/Mistral-Small-4-119B-2603
     notes: |
       Mistral Small 4 - MoE, 119B total, ~22B active per token.
       262K context. Best for: multimodal reasoning, coding.
       Apache 2.0 license.
 
   mistralai/Devstral-2-123B-Instruct-2512:
-    capabilities: [ text ]
+    capabilities: [text]
     modes:
       instruct:
         temp: 0.3
         top_p: 0.95
+    size: large
+    params: 123B
+    released: 2025-12
+    knowledge_cutoff: 2025-10
     sources:
-      - https://huggingface.co/mistralai/Devstral-2-123B-Instruct-2512
+    - https://huggingface.co/mistralai/Devstral-2-123B-Instruct-2512
     notes: |
       Devstral 2 - Mistral's developer-focused model.
       262K context. Best for coding and development tasks.
       Apache 2.0 license.
 
   mistralai/Mistral-Small-3.1-24B-Instruct-2503:
-    capabilities: [ text, vision ]
+    capabilities: [text, vision]
     modes:
       instruct:
         temp: 0.3
         top_p: 0.95
+    size: medium
+    params: 24B
+    released: 2025-03
+    knowledge_cutoff: 2025-01
     sources:
-      - https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503
+    - https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503
     notes: |
       Mistral Small 3.1 - 24B dense model.
       131K context. Best for general instruction following.
@@ -833,26 +1042,34 @@ models:
   # === NVIDIA Nemotron ===
 
   nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-FP8:
-    capabilities: [ text ]
+    capabilities: [text]
     modes:
       general:
         temp: 1.0
         top_p: 0.95
+    size: large
+    params: 120B total, 12B active
+    released: 2025-01
+    knowledge_cutoff: 2024-10
     sources:
-      - https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-FP8
+    - https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-FP8
     notes: |
       Nemotron 3 Super - 120B total, 12B active (MoE).
       262K context. Best for general tasks.
       FP8 quantized checkpoint available.
 
   nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16:
-    capabilities: [ text ]
+    capabilities: [text]
     modes:
       general:
         temp: 1.0
         top_p: 0.95
+    size: medium
+    params: 30B total, 3B active
+    released: 2024-11
+    knowledge_cutoff: 2024-08
     sources:
-      - https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16
+    - https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16
     notes: |
       Nemotron 3 Nano - 30B total, 3B active.
       256K context. Best for efficient deployment.
@@ -860,38 +1077,50 @@ models:
   # === DeepSeek Models ===
 
   deepseek-ai/DeepSeek-V3:
-    capabilities: [ text ]
+    capabilities: [text]
     modes:
       general:
         temp: 1.0
         top_p: 0.95
+    size: large
+    params: 236B total, 21B active
+    released: 2024-12
+    knowledge_cutoff: 2024-10
     sources:
-      - https://huggingface.co/deepseek-ai/DeepSeek-V3
+    - https://huggingface.co/deepseek-ai/DeepSeek-V3
     notes: |
       DeepSeek V3 - MoE model. 164K context.
       Best for: general text tasks, competitive with larger models.
 
   deepseek-ai/DeepSeek-V3.2:
-    capabilities: [ text ]
+    capabilities: [text]
     modes:
       general:
         temp: 1.0
         top_p: 0.95
+    size: large
+    params: 236B total, 21B active
+    released: 2025-03
+    knowledge_cutoff: 2025-01
     sources:
-      - https://huggingface.co/deepseek-ai/DeepSeek-V3.2
+    - https://huggingface.co/deepseek-ai/DeepSeek-V3.2
     notes: |
       DeepSeek V3.2 - improved version. 164K context.
       Default temp=1.0, top_p=0.95.
 
   deepseek-ai/DeepSeek-R1-0528:
-    capabilities: [ text, thinking ]
+    capabilities: [text, thinking]
     modes:
       thinking:
         thinking: true
         temp: 0.6
         top_p: 0.95
+    size: large
+    params: 236B total, 21B active
+    released: 2025-05
+    knowledge_cutoff: 2024-10
     sources:
-      - https://huggingface.co/deepseek-ai/DeepSeek-R1-0528
+    - https://huggingface.co/deepseek-ai/DeepSeek-R1-0528
     notes: |
       DeepSeek R1 - reasoning model with explicit thinking.
       164K context. Best for math, coding, complex reasoning.
