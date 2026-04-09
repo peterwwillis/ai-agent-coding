@@ -90,7 +90,7 @@ shell: $(UP_TARGET)
 exec: $(UP_TARGET)
 	docker $(DOCKER_ARGS) exec $(DOCKER_CONTAINER_NAME) $(DOCKER_COMPOSE_EXEC_ARGS)
 
-ps: $(UP_TARGET)
+ps:
 	docker $(DOCKER_ARGS) compose $(DOCKER_COMPOSE_ARGS) ps
 
 logs: $(UP_TARGET)
@@ -100,8 +100,8 @@ logs: $(UP_TARGET)
 update:
 	@if [ -n "$(DOCKER_COMPOSE_FILE)" ] ; then \
 		composefile="$(DOCKER_COMPOSE_FILE)" ; \
-	elif [ -e docker-compose.yaml ] ; then \
-		composefile="docker-compose.yaml" ; \
+	elif [ -e docker-compose.yml ] ; then \
+		composefile="docker-compose.yml" ; \
 	else \
 		echo "ERROR: please set DOCKER_COMPOSE_FILE" ; exit 1 ; \
 	fi ; \
