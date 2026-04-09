@@ -109,13 +109,13 @@ class FastEmbedBackend(EmbeddingBackend):
     def model(self):
         if self._model is None:
             try:
-                from fastembed import FastEmbed
+                from fastembed import TextEmbedding
             except ImportError:
                 raise RuntimeError(
                     "fastembed not installed. "
                     "Install with: pip install fastembed (or fastembed-gpu for GPU)"
                 )
-            self._model = FastEmbed(model_name=self.model_name)
+            self._model = TextEmbedding(model_name=self.model_name)
         return self._model
 
     def embed(self, text: str) -> List[float]:

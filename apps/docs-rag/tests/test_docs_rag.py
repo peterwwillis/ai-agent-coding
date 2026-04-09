@@ -1,4 +1,4 @@
-"""Tests for docs-rag.py.
+"""Tests for docs_rag.py.
 
 Covers all pure-Python functions (no Ollama, no ChromaDB required).
 Tests that depend on external services are skipped with pytest.mark.skip
@@ -18,9 +18,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-# Allow importing the script as a module (it has a hyphen in the name).
+# Allow importing the script as a module (renamed from docs-rag.py to docs_rag.py).
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-rag = importlib.import_module("docs-rag")
+rag = importlib.import_module("docs_rag")
 import embed
 import llm
 

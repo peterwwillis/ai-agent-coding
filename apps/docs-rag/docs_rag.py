@@ -1144,7 +1144,7 @@ def make_parser(config: Optional[Dict] = None) -> argparse.ArgumentParser:
     query_cfg: Dict = cfg.get("query", {}) if isinstance(cfg.get("query"), dict) else {}
 
     parser = argparse.ArgumentParser(
-        prog="docs-rag.py",
+        prog="docs_rag.py",
         description="RAG agent for local man/info/doc documentation.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
