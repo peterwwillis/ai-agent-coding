@@ -2,6 +2,15 @@
 
 Local documentation RAG using ChromaDB and any OpenAI-compatible LLM server.
 
+## Architecture
+
+```
+docs-rag.py       # CLI entry point
+├── embed.py      # embedding backends (API / local CPU)
+├── llm.py        # LLM generation
+└── docs-rag.py   # RAG logic, document parsing, ChromaDB
+```
+
 ## Design
 
 ```
@@ -24,6 +33,7 @@ Local documentation RAG using ChromaDB and any OpenAI-compatible LLM server.
 
 ```bash
 poetry install                # install dependencies (chromadb)
+# Optional: sentence-transformers for local CPU embeddings
 # LLM server with OpenAI-compatible API (LM Studio, Ollama, LocalAI, etc.)
 ```
 
@@ -46,6 +56,23 @@ poetry run ./docs-rag.py query "question" --json
 poetry run ./docs-rag.py server --port 8080
 ```
 
+## Embedding Backends
+
+Two embedding backends are available:
+
+| Backend | Description | Use case |
+|---------|-------------|----------|
+| `api` (default) | OpenAI-compatible API via HTTP | Use with Ollama, LM Studio, LocalAI |
+| `local` | sentence-transformers (CPU-only) | No server needed, works offline |
+
+```bash
+# Use API backend (default)
+poetry run ./docs-rag.py query "question"
+
+# Use local CPU backend
+poetry run ./docs-rag.py query "question" --embed-backend local
+```
+
 ## Options
 
 ### Shared (all subcommands)
@@ -53,6 +80,7 @@ poetry run ./docs-rag.py server --port 8080
 | Flag | Default | Description |
 |---|---|---|
 | `--db-path DIR` | `~/.local/share/docs-rag/chroma` | ChromaDB directory |
+| `--embed-backend api\|local` | `api` | Embedding backend |
 | `--embed-model MODEL` | `nomic-embed-text` | Embedding model |
 | `--llm-url URL` | `http://localhost:11434/v1` | LLM API base URL |
 | `--collection NAME` | `docs-pages` | ChromaDB collection |
@@ -111,7 +139,8 @@ Create `~/.config/docs-rag/config.yaml`:
 
 ```yaml
 db_path: /data/docs-rag/chroma
-embed_model: mxbai-embed-large
+embed_backend: local
+embed_model: all-MiniLM-L6-v2
 llm_url: http://192.168.1.10:11434/v1
 collection: docs-pages
 

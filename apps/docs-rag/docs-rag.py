@@ -86,17 +86,17 @@ Usage examples
 from __future__ import annotations
 
 import argparse
-import concurrent.futures
 import gzip
 import json
 import os
 import re
 import subprocess
 import sys
-import urllib.error
-import urllib.request
 from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Tuple
+
+from embed import get_embedding_backend
+from llm import llm_generate
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Defaults
@@ -222,90 +222,95 @@ def load_config(path: Path) -> Dict:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# HTTP helpers
+# Embedding backends
 # ─────────────────────────────────────────────────────────────────────────────
 
+class EmbeddingBackend:
+    """Abstract base class for embedding backends."""
 
-def _http_post(url: str, payload: dict, timeout: int = 120) -> dict:
-    """POST JSON payload to an API endpoint and return the parsed response."""
-    data = json.dumps(payload).encode()
-    req = urllib.request.Request(
-        url,
-        data=data,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read())
-    except urllib.error.URLError as exc:
-        raise SystemExit(
-            f"ERROR: Cannot reach LLM server at {url}\n"
-            f"  Make sure your LLM server is running.  ({exc})"
-        ) from exc
+    def embed(self, text: str) -> List[float]:
+        """Return an embedding vector for a single text."""
+        raise NotImplementedError
+
+    def embed_batch(self, texts: List[str], workers: int = 4) -> List[Optional[List[float]]]:
+        """Return embedding vectors for multiple texts in parallel."""
+        raise NotImplementedError
 
 
-def get_embedding(
-    text: str,
+class APIEmbeddingBackend(EmbeddingBackend):
+    """Use OpenAI-compatible API for embeddings (e.g., Ollama, LM Studio)."""
+
+    def __init__(self, url: str, model: str):
+        self.url = url.rstrip("/")
+        self.model = model
+
+    def embed(self, text: str) -> List[float]:
+        url = f"{self.url}/embeddings"
+        resp = _http_post(url, {"model": self.model, "input": text})
+        data = resp.get("data", [])
+        if not data:
+            raise ValueError(f"API returned no embedding for model '{self.model}'")
+        return data[0].get("embedding", [])
+
+    def embed_batch(self, texts: List[str], workers: int = 4) -> List[Optional[List[float]]]:
+        results: List[Optional[List[float]]] = [None] * len(texts)
+
+        def embed_one(idx: int, text: str) -> Tuple[int, Optional[List[float]]]:
+            try:
+                return (idx, self.embed(text))
+            except Exception:
+                return (idx, None)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
+            futures = {executor.submit(embed_one, i, t): i for i, t in enumerate(texts)}
+            for future in concurrent.futures.as_completed(futures):
+                idx, emb = future.result()
+                results[idx] = emb
+        return results
+
+
+class LocalEmbeddingBackend(EmbeddingBackend):
+    """Use sentence-transformers for CPU-only local embeddings."""
+
+    def __init__(self, model_name: str = "all-MiniLM-L6-v2"):
+        self.model_name = model_name
+        self._model = None
+
+    @property
+    def model(self):
+        if self._model is None:
+            try:
+                from sentence_transformers import SentenceTransformer
+            except ImportError:
+                raise SystemExit(
+                    "ERROR: sentence-transformers not installed.\n"
+                    "  Install it with: pip install sentence-transformers"
+                )
+            self._model = SentenceTransformer(self.model_name)
+        return self._model
+
+    def embed(self, text: str) -> List[float]:
+        return self.model.encode(text, normalize_embeddings=True).tolist()
+
+    def embed_batch(self, texts: List[str], workers: int = 4) -> List[Optional[List[float]]]:
+        embeddings = self.model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
+        return embeddings.tolist()
+
+
+def get_embedding_backend(
+    backend: str,
     model: str,
     llm_url: str,
-) -> List[float]:
-    """Return an embedding vector for *text*."""
-    url = f"{llm_url}/embeddings"
-    resp = _http_post(url, {"model": model, "input": text})
-    data = resp.get("data", [])
-    if not data:
-        raise ValueError(f"API returned no embedding for model '{model}'")
-    return data[0].get("embedding", [])
-
-
-def get_embeddings_batch(
-    texts: List[str],
-    model: str,
-    llm_url: str,
-    workers: int = 4,
-) -> List[Optional[List[float]]]:
-    """Return embedding vectors for multiple texts in parallel."""
-    results: List[Optional[List[float]]] = [None] * len(texts)
-
-    def embed_one(idx: int, text: str) -> Tuple[int, Optional[List[float]]]:
-        try:
-            return (idx, get_embedding(text, model, llm_url))
-        except Exception as exc:
-            return (idx, None)
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
-        futures = {executor.submit(embed_one, i, t): i for i, t in enumerate(texts)}
-        for future in concurrent.futures.as_completed(futures):
-            idx, emb = future.result()
-            results[idx] = emb
-
-    return results
-
-
-def llm_generate(
-    prompt: str,
-    model: str,
-    llm_url: str,
-    system: str = "",
-    timeout: int = 180,
-) -> str:
-    """Generate a completion from an LLM."""
-    url = f"{llm_url}/chat/completions"
-    messages = []
-    if system:
-        messages.append({"role": "system", "content": system})
-    messages.append({"role": "user", "content": prompt})
-    payload = {"model": model, "messages": messages}
-    resp = _http_post(url, payload, timeout=timeout)
-    choices = resp.get("choices", [])
-    if not choices:
-        raise ValueError(f"API returned no response for model '{model}'")
-    return choices[0].get("message", {}).get("content", "")
+) -> EmbeddingBackend:
+    """Factory function to create the appropriate embedding backend."""
+    if backend == "local":
+        return LocalEmbeddingBackend(model)
+    else:
+        return APIEmbeddingBackend(llm_url, model)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Man-page helpers
+# Document parsing
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Strip ANSI colour codes and backspace-based bold/underline sequences
@@ -642,6 +647,7 @@ def cmd_ingest(args) -> None:
     doc_dirs: List[str] = args.doc_dirs or []
     info_dirs: List[str] = args.info_dirs or []
     sections: Optional[List[str]] = args.sections or None
+    embed_backend: str = args.embed_backend
     embed_model: str = args.embed_model
     llm_url: str = args.llm_url.rstrip("/")
     collection_name: str = args.collection
@@ -649,8 +655,12 @@ def cmd_ingest(args) -> None:
     workers: int = args.workers
     verbose: bool = args.verbose
 
-    print(f"[ingest] DB path      : {db_path}", file=sys.stderr)
-    print(f"[ingest] Man dirs     : {man_dirs}", file=sys.stderr)
+    embed = get_embedding_backend(embed_backend, embed_model, llm_url)
+
+    print(f"[ingest] DB path       : {db_path}", file=sys.stderr)
+    print(f"[ingest] Embed backend: {embed_backend}", file=sys.stderr)
+    print(f"[ingest] Embed model   : {embed_model}", file=sys.stderr)
+    print(f"[ingest] Man dirs      : {man_dirs}", file=sys.stderr)
     if doc_dirs:
         print(f"[ingest] Doc dirs     : {doc_dirs}", file=sys.stderr)
     if info_dirs:
@@ -683,7 +693,7 @@ def cmd_ingest(args) -> None:
         nonlocal ids_b, docs_b, metas_b, embeds_b, pending_ids, pending_docs, pending_metas, errors
         if not pending_ids:
             return
-        embeddings = get_embeddings_batch(pending_docs, embed_model, llm_url, workers=workers)
+        embeddings = embed.embed_batch(pending_docs, workers=workers)
         for i, emb in enumerate(embeddings):
             if emb is None:
                 errors += 1
@@ -882,6 +892,7 @@ def build_rag_prompt(question: str, chunks: List[Dict]) -> str:
 def cmd_query(args) -> None:
     """Query the indexed man pages using a local LLM."""
     db_path = Path(args.db_path)
+    embed_backend: str = args.embed_backend
     embed_model: str = args.embed_model
     chat_model: str = args.chat_model
     llm_url: str = args.llm_url.rstrip("/")
@@ -892,6 +903,8 @@ def cmd_query(args) -> None:
     show_sources: bool = args.show_sources
     json_output: bool = args.json
     use_llm: bool = args.llm
+
+    embed = get_embedding_backend(embed_backend, embed_model, llm_url)
 
     quality_presets = {
         "fast": 2,
@@ -913,7 +926,7 @@ def cmd_query(args) -> None:
     def answer(question: str) -> None:
         if verbose:
             print("[query] Embedding question …", file=sys.stderr)
-        q_embed = get_embedding(question, embed_model, llm_url)
+        q_embed = embed.embed(question)
 
         if verbose:
             print(f"[query] Searching vector DB (top-{top_k}) …", file=sys.stderr)
@@ -1032,12 +1045,15 @@ def cmd_query(args) -> None:
 def cmd_server(args) -> None:
     """Run an HTTP server exposing RAG tools for other agents."""
     db_path = Path(args.db_path)
+    embed_backend: str = args.embed_backend
     embed_model: str = args.embed_model
     llm_url: str = args.llm_url.rstrip("/")
     collection_name: str = args.collection
     host: str = args.host
     port: int = args.port
     top_k: int = args.top_k
+
+    embed = get_embedding_backend(embed_backend, embed_model, llm_url)
 
     try:
         from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -1054,7 +1070,7 @@ def cmd_server(args) -> None:
         )
 
     def query_rag(question: str, n: int = top_k) -> Dict:
-        q_embed = get_embedding(question, embed_model, llm_url)
+        q_embed = embed.embed(question)
         results = coll.query(
             query_embeddings=[q_embed],
             n_results=n,
@@ -1165,6 +1181,12 @@ def _shared_parser(cfg: Optional[Dict] = None) -> argparse.ArgumentParser:
         default=cfg.get("db_path", str(DEFAULT_DB_PATH)),
         metavar="DIR",
         help=f"ChromaDB directory (default: {DEFAULT_DB_PATH})",
+    )
+    p.add_argument(
+        "--embed-backend",
+        choices=["api", "local"],
+        default="api",
+        help="Embedding backend: api (HTTP) or local (CPU, default: api)",
     )
     p.add_argument(
         "--embed-model",
