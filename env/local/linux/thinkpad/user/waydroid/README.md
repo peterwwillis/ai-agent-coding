@@ -6,6 +6,15 @@ This also installs and configures a local wayvnc server as a systemd service, so
 
 When the systemd service restarts, Sway will load directly into your application, giving you a dedicated, remote-accessible development environment.
 
+## Connecting with ADB
+
+1. Make sure `waydroid status` shows an IP.
+   - If it doesn't, use the `ufw` commands in the Makefile here to allow connections. Then restart the waydroid container and wayvnc service.
+2. Run `adb connect <ip address>:5555`. It will error.
+3. Connect to wayvnc and it should ask if you want to allow connections. Click 'Allow'.
+4. Now you can run `adb connect ..` again and it should be connected.
+
+
 ## Run Your Custom App
 
 Once your application is compiled into an APK, installing it into this headless environment is exactly like sideloading on a physical device.

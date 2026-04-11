@@ -4,6 +4,8 @@ install: install-waydroid-ubuntu install-sway-conf install-user-service update-u
 install-waydroid-ubuntu:
 	./waydroid-ubuntu-installer.sh
 	sudo apt install weston sway wayvnc
+	sudo ufw allow in on waydroid0
+	sudo ufw route allow in on waydroid0
 	sudo systemctl enable --now waydroid-container
 
 install-sway-conf:
