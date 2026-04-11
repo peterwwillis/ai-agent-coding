@@ -14,20 +14,21 @@ docs-rag.py       # CLI entry point
 ## Design
 
 ```
-┌─────────────┐      ┌─────────────┐      ┌─────────────┐
-│   Ingest    │      │   Query     │      │   Server    │
-├─────────────┤      ├─────────────┤      ├─────────────┤
-│ man pages   │      │ question    │      │ HTTP server │
-│ doc files   │      │ → embed     │      │ for agents  │
-│ info pages  │      │ → chromadb  │      │             │
-│             │      │ → chunks    │      │             │
-│ → chromadb  │      │ → (LLM opt) │      │             │
-└─────────────┘      └─────────────┘      └─────────────┘
+┌─────────────┐      ┌─────────────┐      ┌─────────────┐      ┌─────────────┐
+│   Ingest    │      │   Query     │      │   Server    │      │    MCP     │
+├─────────────┤      ├─────────────┤      ├─────────────┤      ├─────────────┤
+│ man pages  │      │ question   │      │ HTTP server │      │ stdio server│
+│ doc files │      │ → embed    │      │ for agents │      │ for local  │
+│ info pages│      │ → chromadb│      │            │      │ agents    │
+│           │      │ → chunks   │      │            │      │           │
+│ → chromadb│      │ → (LLM opt)│      │            │      │           │
+└─────────────┘      └─────────────┘      └─────────────┘      └─────────────┘
 ```
 
 - **Ingest**: Parses man pages, doc files, info pages → chunks → embeds → stores in ChromaDB
 - **Query**: Embeds question → retrieves similar chunks from ChromaDB → (optionally) sends to LLM
 - **Server**: HTTP server for other AI agents to query RAG directly
+- **MCP**: Model Context Protocol stdio server for local agents (Claude Desktop, LocalAI, etc.)
 
 ## Prerequisites
 
@@ -57,6 +58,9 @@ poetry run ./docs-rag.py query "question" --json
 
 # 5. Start HTTP server for other agents
 poetry run ./docs-rag.py server --port 8080
+
+# 6. Run MCP stdio server (for Claude Desktop, LocalAI, etc.)
+poetry run ./docs-rag.py mcp
 ```
 
 ## Embedding Backends
@@ -124,6 +128,80 @@ poetry run ./docs-rag.py query "question" --embed-backend fastembed
 | `--host HOST` | `127.0.0.1` | Host to bind to |
 | `--port PORT` | `8080` | Port to bind to |
 | `--top-k N` | `4` | Default chunks to retrieve |
+
+### MCP (stdio server)
+
+| Flag | Default | Description |
+|---|---|---|
+| `--top-k N` | `4` | Default chunks to retrieve |
+| `--chunk-threshold N` | `0.5` | Chunk distance threshold for filtering |
+
+## MCP Mode
+
+docs-rag.py supports [Model Context Protocol](https://modelcontextprotocol.info/) for local agents. This allows AI assistants like Claude Desktop or LocalAI to call the RAG system directly as an MCP tool.
+
+```bash
+# 6. Run MCP stdio server
+poetry run ./docs_rag.py mcp
+```
+
+### Claude Desktop Configuration
+
+Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "docs-rag": {
+      "command": "poetry",
+      "args": ["run", "./docs-rag.py", "mcp"],
+      "env": {}
+    }
+  }
+}
+```
+
+Or with absolute path:
+
+```json
+{
+  "mcpServers": {
+    "docs-rag": {
+      "command": "python",
+      "args": ["/absolute/path/to/docs_rag.py", "mcp"]
+    }
+  }
+}
+```
+
+### LocalAI Configuration
+
+Add to your model configuration:
+
+```yaml
+mcp:
+  stdio: |
+    {
+      "mcpServers": {
+        "docs-rag": {
+          "command": "poetry",
+          "args": ["run", "./docs_rag.py", "mcp"]
+        }
+      }
+    }
+```
+
+### Available Tools
+
+When connected via MCP, the following tools are available:
+
+| Tool | Description |
+|---|---|
+| `query_docs` | Query documentation RAG system, returns relevant chunks as JSON |
+
+**query_docs arguments:**
+- `question` (string, required): The question to ask
+- `n` (integer, optional): Number of chunks to retrieve (default: 4)
 
 ## HTTP API
 

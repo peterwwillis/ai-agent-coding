@@ -4,13 +4,19 @@
 Ingest man/info/doc pages into a local ChromaDB vector store, then retrieve
 relevant chunks or answer questions using a local LLM via OpenAI-compatible API.
 
+MCP mode
+────────
+  Supports Model Context Protocol for local agents (e.g., Claude Desktop,
+  LocalAI). Run as: python docs-rag.py mcp
+
 Prerequisites
 ────────────
   pip install chromadb            # vector database
+  pip install mcp              # MCP SDK (for stdio mode)
   LLM server (LM Studio, Ollama, LocalAI, etc.) running with OpenAI-compatible API
 
 Global options
-─────────────
+────────────
   --config FILE      YAML config file (default: ~/.config/docs-rag/config.yaml)
 
 Shared options (all subcommands)
@@ -78,10 +84,16 @@ Usage examples
   # Start HTTP server for other agents:
   python docs-rag.py server --port 8080
 
-  # Query via HTTP:
-  curl -X POST http://127.0.0.1:8080/query \\
-    -H "Content-Type: application/json" \\
+# Query via HTTP:
+  curl -X POST http://127.0.0.1:8080/query \
+    -H "Content-Type: application/json" \
     -d '{"question": "how to switch TLP mode?", "n": 4}'
+
+  # Run MCP stdio server (for Claude Desktop, LocalAI, etc.):
+  python docs_rag.py mcp
+
+  # Configure in Claude Desktop (claude_desktop_config.json):
+  # {"mcpServers": {"docs-rag": {"command": "python", "args": ["/path/to/docs_rag.py", "mcp"]}}}
 """
 from __future__ import annotations
 
@@ -98,6 +110,12 @@ from typing import Dict, Iterator, List, Optional, Tuple
 
 from embed import get_embedding_backend
 from llm import llm_generate
+
+try:
+    from mcp.server.fastmcp import FastMCP
+    MCP_AVAILABLE = True
+except ImportError:
+    MCP_AVAILABLE = False
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Defaults
@@ -163,6 +181,9 @@ DEFAULT_CHAT_MODEL = "llama3.2"
 DEFAULT_LLM_URL = "http://localhost:11434/v1"
 DEFAULT_COLLECTION = "docs-pages"
 DEFAULT_CONFIG_PATH = default_config_path()
+
+if MCP_AVAILABLE:
+    _mcp = FastMCP("docs-rag")
 
 CHUNK_SIZE = 800       # characters per chunk
 CHUNK_OVERLAP = 150    # overlap between consecutive chunks
@@ -1094,6 +1115,78 @@ def cmd_server(args) -> None:
     server.serve_forever()
 
 
+def cmd_mcp(args) -> None:
+    """Run the MCP server with stdio transport."""
+    if not MCP_AVAILABLE:
+        raise SystemExit(
+            "ERROR: MCP SDK is not installed.\n"
+            "  Install it with:  pip install mcp"
+        )
+
+    db_path = Path(args.db_path)
+    embed_backend: str = args.embed_backend
+    embed_model: str = args.embed_model
+    llm_url: str = args.llm_url.rstrip("/")
+    collection_name: str = args.collection
+    top_k: int = args.top_k
+    chunk_threshold: float = args.chunk_threshold
+
+    embed = get_embedding_backend(embed_backend, embed_model, llm_url)
+
+    client = get_chroma_client(db_path)
+    try:
+        coll = client.get_collection(name=collection_name)
+    except Exception:
+        raise SystemExit(
+            f"ERROR: Collection '{collection_name}' not found in {db_path}.\n"
+            "  Run 'docs-rag.py ingest' first."
+        )
+
+    @_mcp.tool()
+    async def query_docs(question: str, n: int = top_k) -> str:
+        """Query the documentation RAG system.
+
+        Args:
+            question: The question to ask about system documentation
+            n: Number of documentation chunks to retrieve (default: 4)
+
+        Returns:
+            JSON string with documentation chunks and sources
+        """
+        q_embed = embed.embed(question)
+        results = coll.query(
+            query_embeddings=[q_embed],
+            n_results=n,
+            include=["documents", "metadatas", "distances"],
+        )
+
+        chunks = [
+            {
+                "document": doc,
+                "metadata": meta,
+                "distance": dist,
+            }
+            for doc, meta, dist in zip(
+                results["documents"][0],
+                results["metadatas"][0],
+                results["distances"][0],
+            )
+        ]
+
+        seen_sources: set = set()
+        unique_chunks: List[Dict] = []
+        for c in chunks:
+            src_key = (c["metadata"].get("page"), c["metadata"].get("section_name"))
+            if src_key in seen_sources:
+                continue
+            seen_sources.add(src_key)
+            unique_chunks.append(c)
+
+        return json.dumps({"chunks": unique_chunks, "question": question})
+
+    _mcp.run(transport="stdio")
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # CLI parser
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1298,6 +1391,27 @@ def make_parser(config: Optional[Dict] = None) -> argparse.ArgumentParser:
         help="Default number of chunks to retrieve (default: 4)",
     )
     server_p.set_defaults(func=cmd_server)
+
+    # ── mcp (MCP stdio server) ─────────────────────────────────────────────
+    mcp_p = subs.add_parser(
+        "mcp",
+        parents=[shared],
+        help="Run MCP stdio server for local agents",
+        description="Run the Model Context Protocol server with stdio transport.",
+    )
+    mcp_p.add_argument(
+        "--top-k",
+        type=int,
+        default=4,
+        help="Default number of chunks to retrieve (default: 4)",
+    )
+    mcp_p.add_argument(
+        "--chunk-threshold",
+        type=float,
+        default=0.5,
+        help="Chunk distance threshold for filtering (default: 0.5)",
+    )
+    mcp_p.set_defaults(func=cmd_mcp)
 
     return parser
 
