@@ -14,9 +14,11 @@ install-user-service:
 	mkdir -p ~/.config/systemd/user/
 	cp waydroid-headless.service ~/.config/systemd/user/waydroid-headless.service
 
-install-wayvnc-config:
-	mkdir -p ~/.config/wayvnc
-	cp wayvnc-config ~/.config/wayvnc/config
+# NOTE: Tons of bugs in wayvnc; if you try to use a config file, it just
+# 		segfaults on Ubuntu 24.04.
+#install-wayvnc-config:
+#	mkdir -p ~/.config/wayvnc
+#	cp wayvnc-headless.conf ~/.config/wayvnc/headless.conf
 
 update-user-systemd:
 	systemctl --user daemon-reload

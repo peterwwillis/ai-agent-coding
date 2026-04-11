@@ -1,6 +1,0 @@
-[auth]
-require_auth=true
-use_pam=true
-
-#username=admin
-#password=your_secure_password

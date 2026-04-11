@@ -4,6 +4,8 @@ This installs Waydroid, an Android system, as a local Linux container using LXC.
 
 This also installs and configures a local wayvnc server as a systemd service, so you can VNC into it.
 
+When the systemd service restarts, Sway will load directly into your application, giving you a dedicated, remote-accessible development environment.
+
 ## Run Your Custom App
 
 Once your application is compiled into an APK, installing it into this headless environment is exactly like sideloading on a physical device.
@@ -13,6 +15,9 @@ Once your application is compiled into an APK, installing it into this headless 
 ```
 waydroid app install /path/to/your_app.apk
 ```
+
+This will also work to update an app in-place.
+
 
 ### Launch it directly
 
@@ -28,4 +33,10 @@ If you want the headless container to only display your app instead of the full 
   exec waydroid app launch com.yourdomain.yourapp
   ```
 
-When the systemd service restarts, Sway will load directly into your application, giving you a dedicated, remote-accessible development environment.
+### Uninstall the APK
+
+```
+$ waydroid app list # find package name
+$ waydroid app remove <package_name>
+```
+
