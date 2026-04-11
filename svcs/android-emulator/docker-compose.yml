@@ -2,6 +2,7 @@ services:
   android-emulator:
     image: budtmo/docker-android:emulator_14.0
     container_name: ${DOCKER_CONTAINER_NAME}
+    mem_limit: 4g
 
     privileged: true
     devices:
