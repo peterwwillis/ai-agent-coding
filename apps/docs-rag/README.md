@@ -33,9 +33,21 @@ docs-rag.py       # CLI entry point
 ## Prerequisites
 
 ```bash
-poetry install                # install dependencies (chromadb)
+poetry install                # install dependencies (chromadb, mcp)
 # LLM server with OpenAI-compatible API (LM Studio, Ollama, LocalAI, etc.)
 ```
+
+## Running Tests
+
+```bash
+make test
+# OR:
+poetry run pytest tests/ -v
+# OR (activates venv first):
+poetry shell && pytest tests/ -v
+```
+
+**Important:** Do NOT run `python -m pytest` directly — it uses system Python, not the Poetry venv.
 
 Optional embedding backends:
 - `local`: sentence-transformers (CPU) - `pip install sentence-transformers`

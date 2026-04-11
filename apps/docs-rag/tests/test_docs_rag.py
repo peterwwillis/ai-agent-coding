@@ -897,3 +897,88 @@ class TestBuildRagPromptInfoSource:
         }
         prompt = rag.build_rag_prompt("How does find work?", [chunk])
         assert "[info find]" in prompt
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MCP stdio mode tests
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class TestMCPSubcommand:
+    def test_mcp_subcommand_exists(self):
+        parser = rag.make_parser()
+        args = parser.parse_args(["mcp"])
+        assert args.command == "mcp"
+
+    def test_mcp_default_top_k(self):
+        parser = rag.make_parser()
+        args = parser.parse_args(["mcp"])
+        assert args.top_k == 4
+
+    def test_mcp_custom_top_k(self):
+        parser = rag.make_parser()
+        args = parser.parse_args(["mcp", "--top-k", "8"])
+        assert args.top_k == 8
+
+    def test_mcp_chunk_threshold_argument(self):
+        parser = rag.make_parser()
+        args = parser.parse_args(["mcp", "--chunk-threshold", "0.3"])
+        assert args.chunk_threshold == 0.3
+
+    def test_mcp_default_chunk_threshold(self):
+        parser = rag.make_parser()
+        args = parser.parse_args(["mcp"])
+        assert args.chunk_threshold == 0.5
+
+
+class TestMCPAvailability:
+    def test_mcp_available_flag(self):
+        if rag.MCP_AVAILABLE:
+            assert hasattr(rag, "_mcp")
+            assert rag._mcp is not None
+
+    def test_mcp_unavailable_raises_helpful_error(self):
+        if not rag.MCP_AVAILABLE:
+            assert "mcp" not in dir() or rag.MCP_AVAILABLE is False
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# HTTP server mode tests
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class TestServerSubcommand:
+    def test_server_subcommand_exists(self):
+        parser = rag.make_parser()
+        args = parser.parse_args(["server"])
+        assert args.command == "server"
+
+    def test_server_default_host(self):
+        parser = rag.make_parser()
+        args = parser.parse_args(["server"])
+        assert args.host == "127.0.0.1"
+
+    def test_server_custom_host(self):
+        parser = rag.make_parser()
+        args = parser.parse_args(["server", "--host", "0.0.0.0"])
+        assert args.host == "0.0.0.0"
+
+    def test_server_default_port(self):
+        parser = rag.make_parser()
+        args = parser.parse_args(["server"])
+        assert args.port == 8080
+
+    def test_server_custom_port(self):
+        parser = rag.make_parser()
+        args = parser.parse_args(["server", "--port", "9000"])
+        assert args.port == 9000
+
+    def test_server_default_top_k(self):
+        parser = rag.make_parser()
+        args = parser.parse_args(["server"])
+        assert args.top_k == 4
+
+    def test_server_custom_top_k(self):
+        parser = rag.make_parser()
+        args = parser.parse_args(["server", "--top-k", "6"])
+        assert args.top_k == 6
