@@ -148,6 +148,26 @@ poetry run ./docs-rag.py query "question" --embed-backend fastembed
 | `--top-k N` | `4` | Default chunks to retrieve |
 | `--chunk-threshold N` | `0.5` | Chunk distance threshold for filtering |
 
+#### Chunk Threshold Explained
+
+The `--chunk-threshold` option filters retrieved chunks based on their semantic similarity distance (0 to 1, where 0 = identical meaning, 1 = completely unrelated).
+
+- **Lower values (0.0 - 0.3)**: Strict filtering - returns only highly similar chunks
+- **Medium values (0.4 - 0.6)**: Balanced - returns relevant but diverse chunks (recommended default)
+- **Higher values (0.7 - 1.0)**: Loose filtering - returns more chunks, including borderline ones
+
+**How it affects results:**
+- **Too strict (< 0.3)**: May miss relevant information, answers can be incomplete
+- **Too loose (> 0.7)**: Can include noise, incorrect chunks can mislead the LLM
+- **Balanced (0.4 - 0.6)**: Best for most queries, provides relevant chunks without excessive noise
+
+**Tips for improving LLM results:**
+1. **Start with balanced (0.5)**: Good default for general queries
+2. **Lower threshold for complex questions**: Use 0.3-0.4 when you need multiple perspectives on a topic
+3. **Raise threshold for narrow questions**: Use 0.6-0.7 when your question is very specific
+4. **Adjust based on distance scores**: Check `--show-sources` output to see actual distance values
+5. **Iterate**: If answers are off-topic, raise threshold; if answers are too narrow, lower it
+
 ## MCP Mode
 
 docs-rag.py supports [Model Context Protocol](https://modelcontextprotocol.info/) for local agents. This allows AI assistants like Claude Desktop or LocalAI to call the RAG system directly as an MCP tool.
