@@ -1,0 +1,18 @@
+[Unit]
+Description=Headless Sway/WayVNC and Waydroid Environment
+After=network.target
+
+[Service]
+# Bypass physical hardware requirements
+Environment="WLR_BACKENDS=headless"
+Environment="WLR_LIBINPUT_NO_DEVICES=1"
+
+# Launch Sway with our specific config
+ExecStart=/usr/bin/sway -c %h/.config/sway/waydroid-headless.conf
+
+# Cleanly tear down the compositor if restarted
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
