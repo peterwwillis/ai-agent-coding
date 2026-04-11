@@ -56,7 +56,7 @@ poetry run ./docs-rag.py query "question" --llm
 # 4. JSON output for programmatic use
 poetry run ./docs-rag.py query "question" --json
 
-# 5. Start HTTP server for other agents
+# 5. Start MCP HTTP server for other agents
 poetry run ./docs-rag.py server --port 8080
 
 # 6. Run MCP stdio server (for Claude Desktop, LocalAI, etc.)

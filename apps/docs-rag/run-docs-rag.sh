@@ -1,4 +1,6 @@
 #!/usr/bin/env sh
 SCRIPTNAME="docs_rag.py"
-SCRIPT="$(dirname "$0")/$SCRIPTNAME"
+SCRIPTDIR="$(dirname "$0")"
+SCRIPT="$SCRIPTDIR/$SCRIPTNAME"
+cd "$SCRIPTDIR"
 exec poetry run "$SCRIPT" "$@"

@@ -11,12 +11,8 @@ python = ">=3.10,<3.13"
 ruamel-yaml = "*"
 pyyaml = "*"
 chromadb = ">=1.0"
-sentence-transformers = "^3.0"
-scikit-learn = "^1.6"
 numpy = "^1.26"
-fastembed = "^0.3"
 mcp = "^1.2"
-
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.2"
