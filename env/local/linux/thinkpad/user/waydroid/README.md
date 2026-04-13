@@ -8,7 +8,7 @@ When the systemd service restarts, Sway will load directly into your application
 
 ## Connecting with ADB
 
-1. Make sure `waydroid status` shows an IP.
+1. Make sure `waydroid status` shows an IP. Usually it is `192.168.240.112`.
    - If it doesn't, use the `ufw` commands in the Makefile here to allow connections. Then restart the waydroid container and wayvnc service.
 2. Run `adb connect <ip address>:5555`. It will error.
 3. Connect to wayvnc and it should ask if you want to allow connections. Click 'Allow'.
