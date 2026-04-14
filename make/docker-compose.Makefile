@@ -59,6 +59,7 @@ help:
 	@echo "    logs				Runs 'docker compose logs -f'"
 	@echo "    network				Makes docker network ($(DOCKER_NETWORK_NAME))"
 	@echo "    build				Runs 'docker compose build"
+	@echo "    update				Checks compose file for image, pulls it"
 	@echo "    docker-build			Runs 'docker build"
 
 network:
