@@ -66,7 +66,7 @@ network:
 	if [ -n "$(DOCKER_NETWORK_NAME)" ] ; then \
 		network_id="$$(docker network ls -q --filter "name=$(DOCKER_NETWORK_NAME)" --filter driver=bridge)" ; \
 		if [ -z "$$network_id" ] ; then \
-			docker network create --driver bridge --attachable $(DOCKER_NETWORK_NAME) ; \
+			docker $(DOCKER_ARGS) network create --driver bridge --attachable $(DOCKER_NETWORK_NAME) ; \
 		fi ; \
 	fi
 
