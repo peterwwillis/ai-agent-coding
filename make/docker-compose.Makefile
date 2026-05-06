@@ -62,6 +62,14 @@ help:
 	@echo "    update				Checks compose file for image, pulls it"
 	@echo "    docker-build			Runs 'docker build"
 
+dc-prereq:
+	@if ! docker compose 2>/dev/null 1>/dev/null ; then \
+		docker compose ; \
+		echo "" ; \
+		echo "Error: you need to install the docker-compose plugin" ; \
+		exit 1 ; \
+	fi
+
 network:
 	if [ -n "$(DOCKER_NETWORK_NAME)" ] ; then \
 		network_id="$$(docker network ls -q --filter "name=$(DOCKER_NETWORK_NAME)" --filter driver=bridge)" ; \
@@ -70,16 +78,16 @@ network:
 		fi ; \
 	fi
 
-up: $(NETWORK_TARGET)
-	export USER="$$(id -un)" UID="$$(id -u)" GID="$$(id -g)" ; \
+up: dc-prereq $(NETWORK_TARGET)
+	USER="$$(id -un)" UID="$$(id -u)" GID="$$(id -g)" \
 	docker $(DOCKER_ARGS) compose $(DOCKER_COMPOSE_ARGS) up -d --remove-orphans $(DOCKER_COMPOSE_UP_ARGS)
 
-down:
-	export USER="$$(id -un)" UID="$$(id -u)" GID="$$(id -g)" ; \
+down: dc-prereq 
+	USER="$$(id -un)" UID="$$(id -u)" GID="$$(id -g)" \
 	docker $(DOCKER_ARGS) compose $(DOCKER_COMPOSE_ARGS) down $(DOCKER_COMPOSE_DOWN_ARGS)
 
-restart: $(NETWORK_TARGET)
-	export USER="$$(id -un)" UID="$$(id -u)" GID="$$(id -g)" ; \
+restart: dc-prereq $(NETWORK_TARGET)
+	USER="$$(id -un)" UID="$$(id -u)" GID="$$(id -g)" \
 	docker $(DOCKER_ARGS) compose $(DOCKER_COMPOSE_ARGS) restart $(DOCKER_COMPOSE_RESTART_ARGS)
 
 run: $(UP_TARGET)
@@ -91,10 +99,10 @@ shell: $(UP_TARGET)
 exec: $(UP_TARGET)
 	docker $(DOCKER_ARGS) exec $(DOCKER_CONTAINER_NAME) $(DOCKER_COMPOSE_EXEC_ARGS)
 
-ps:
+ps: dc-prereq
 	docker $(DOCKER_ARGS) compose $(DOCKER_COMPOSE_ARGS) ps
 
-logs: $(UP_TARGET)
+logs: dc-prereq $(UP_TARGET)
 	docker $(DOCKER_ARGS) compose $(DOCKER_COMPOSE_ARGS) logs -f $(DOCKER_COMPOSE_LOGS_ARGS)
 
 # Use 'yq' to get the container image names and 'docker pull' them
@@ -112,7 +120,7 @@ update:
 		docker $(DOCKER_ARGS) pull "$$img"; \
 	done
 
-build:
+build: dc-prereq
 	docker $(DOCKER_ARGS) compose $(DOCKER_COMPOSE_ARGS) build $(DOCKER_COMPOSE_BUILD_ARGS)
 
 docker-build:
