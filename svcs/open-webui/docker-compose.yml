@@ -19,7 +19,6 @@ services:
       - ENABLE_SIGNUP=true
       - ENABLE_LOGIN_FORM=true
       - WEBUI_AUTH=True
-      #- GLOBAL_LOG_LEVEL=DEBUG
       - ENABLE_OLLAMA_API=true
       - OLLAMA_API_BASE_URL=http://host.docker.internal:11434
       - ENABLE_CODE_INTERPRETER=true
@@ -34,6 +33,8 @@ services:
       - "PLAYWRIGHT_WS_URI=ws://playwright:3000"
       - RAG_SYSTEM_CONTEXT=true
       - ENABLE_QUERIES_CACHE=true
+      # Enable debug logging
+      #- GLOBAL_LOG_LEVEL=DEBUG
     networks:
       - ai-agent-lab
 
