@@ -1,0 +1,27 @@
+services:
+
+  opencode:
+    image: ${DOCKER_CONTAINER_NAME}:latest
+    container_name: ${DOCKER_CONTAINER_NAME}
+    build:
+      dockerfile: ${DOCKERFILE}
+      args:
+        - "USER=${USER:-devbox}"
+        - "UID=${UID:-1001}"
+        - "GID=${GID:-1001}"
+    volumes:
+      - ~/git:/workspace/git:ro
+      - ~/aia1:/workspace/aia1
+    working_dir: /app
+    tty: true
+    stdin_open: true
+    environment:
+      # Playwright Test will connect to the remote browser server
+      - PW_TEST_CONNECT_WS_ENDPOINT=ws://playwright:3000/
+    networks:
+      - ai-agent-lab
+
+networks:
+  ai-agent-lab:
+    external: true
+    name: ai-agent-lab

@@ -23,7 +23,7 @@ NETWORK_TARGET := network
 
 
 -include Makefile.inc
-export DOCKER_NETWORK_NAME DOCKER_CONTAINER_NAME DOCKER_BUILD_CONTEXT DOCKER_COMPOSE_FILE
+export DOCKER_NETWORK_NAME DOCKER_CONTAINER_NAME DOCKER_BUILD_CONTEXT DOCKER_COMPOSE_FILE DOCKERFILE
 
 ifeq ($(DEBUG),1)
 	DOCKER_ARGS += --debug
@@ -121,7 +121,7 @@ update:
 	done
 
 build: dc-prereq
-	docker $(DOCKER_ARGS) compose $(DOCKER_COMPOSE_ARGS) build $(DOCKER_COMPOSE_BUILD_ARGS)
+	docker $(DOCKER_ARGS) compose $(DOCKER_COMPOSE_ARGS) build --progress plain $(DOCKER_COMPOSE_BUILD_ARGS)
 
 docker-build:
 	export USER="$$(id -un)" ; \
