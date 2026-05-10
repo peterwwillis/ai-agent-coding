@@ -13,14 +13,22 @@ services:
     volumes:
       - ~/git:/workspace/git:ro
       - ~/aia1:/workspace/aia1
+      - devbox_ssh_host_keys:/var/lib/ssh-host-keys
     working_dir: /workspace
     tty: true
     stdin_open: true
+    ports:
+      - "${SSH_HOST_PORT:-2222}:22"
     environment:
       # Playwright Test will connect to the remote browser server
       - PW_TEST_CONNECT_WS_ENDPOINT=ws://playwright:3000/
+      - START_SSHD=${START_SSHD:-}
+      - SSH_PUBLIC_KEY=${SSH_PUBLIC_KEY:-}
     networks:
       - ai-agent-lab
+
+volumes:
+  devbox_ssh_host_keys:
 
 networks:
   ai-agent-lab:

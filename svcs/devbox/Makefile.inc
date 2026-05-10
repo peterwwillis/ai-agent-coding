@@ -7,3 +7,4 @@ DOCKER_CONTAINER_TAG = latest
 
 DOCKER_BUILD_CONTEXT = ../../
 DOCKERFILE = Dockerfile.devbox
+SSH_HOST_PORT = 2222

@@ -27,19 +27,21 @@ RUN apt-get update && \
         fzf \
         git \
         git-lfs \
-        gdb \
-        gnupg \
-        iputils-ping \
-        jq \
-        less \
-        lsb-release \
-        lldb \
-        man-db \
-        manpages-posix \
-        nano \
-        net-tools \
-        ninja-build \
-        openssh-client \
+         gdb \
+         gnupg \
+         gosu \
+         iputils-ping \
+         jq \
+         less \
+         lsb-release \
+         lldb \
+         man-db \
+         manpages-posix \
+         nano \
+         net-tools \
+         ninja-build \
+         openssh-client \
+         openssh-server \
         psmisc \
         pkg-config \
         python3 \
@@ -110,7 +112,8 @@ ARG UID=1001
 ARG GID=1001
 
 RUN groupadd -g ${GID} ${USER} || true \
-    && useradd -l -u ${UID} -g ${GID} -m ${USER}
+    && useradd -l -u ${UID} -g ${GID} -m ${USER} \
+    && mkdir -p /var/run/sshd
 
 RUN printf "%s\t%s\n" "${USER}" "ALL=(ALL:ALL) ALL" >> /etc/sudoers
 
@@ -128,4 +131,12 @@ RUN printf "\n# Activate mise\n%s\n" 'eval "$(mise activate bash)"' >> ~/.bashrc
 RUN mise list -i | grep -F "(system)" | awk '{print $1, $2}' \
     | while read -r pkg vers ; do mise use -g "$pkg@$vers" ; done
 
+USER root
+
+ENV DEVBOX_USER=${USER}
+
+COPY svcs/devbox/devbox-entrypoint.sh /usr/local/bin/devbox-entrypoint.sh
+RUN chmod +x /usr/local/bin/devbox-entrypoint.sh
+
+ENTRYPOINT ["/usr/local/bin/devbox-entrypoint.sh"]
 CMD ["/bin/bash"]

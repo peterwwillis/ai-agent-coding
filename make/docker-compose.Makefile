@@ -9,6 +9,9 @@ else
 	TARGETOS := macos
 endif
 
+USER := $(shell id -un)
+UID := $(shell id -u)
+GID := $(shell id -g)
 
 HELP_TARGET := help
 UP_TARGET := up
@@ -94,10 +97,10 @@ run: $(UP_TARGET)
 	docker $(DOCKER_ARGS) run --rm -it $(DOCKER_CONTAINER_NAME) $(DOCKER_COMPOSE_RUN_ARGS)
 
 shell: $(UP_TARGET)
-	docker $(DOCKER_ARGS) exec -it $(DOCKER_CONTAINER_NAME) $(DOCKER_COMPOSE_SHELL_BIN)
+	docker $(DOCKER_ARGS) exec -it -u "$(USER)" $(DOCKER_CONTAINER_NAME) $(DOCKER_COMPOSE_SHELL_BIN)
 
 exec: $(UP_TARGET)
-	docker $(DOCKER_ARGS) exec $(DOCKER_CONTAINER_NAME) $(DOCKER_COMPOSE_EXEC_ARGS)
+	docker $(DOCKER_ARGS) exec -u "$(USER)" $(DOCKER_CONTAINER_NAME) $(DOCKER_COMPOSE_EXEC_ARGS)
 
 ps: dc-prereq
 	docker $(DOCKER_ARGS) compose $(DOCKER_COMPOSE_ARGS) ps
