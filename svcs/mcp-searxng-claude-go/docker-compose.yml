@@ -5,16 +5,16 @@ services:
       dockerfile: Dockerfile
     container_name: ${DOCKER_CONTAINER_NAME}
     restart: always
-    environment:
-      - SEARXNG_URL=http://searxng:8080
-      - SEARXNG_SECRET=password
+    env_file:
+      - .env
     networks:
       - ai-agent-lab
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "1m"
-        max-file: "1"
+    #healthcheck:
+    #  test: ["CMD", "/app/test-local.sh"]
+    #  interval: 30s
+    #  timeout: 10s
+    #  retries: 3
+    #  start_period: 10s
 
 networks:
   ai-agent-lab:

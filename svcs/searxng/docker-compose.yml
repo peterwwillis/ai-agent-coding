@@ -3,8 +3,8 @@ services:
     image: searxng/searxng:latest
     container_name: ${DOCKER_CONTAINER_NAME}
     restart: always
-    #ports:
-    #  - "18888:8080"
+    ports:
+      - "18888:8080"
     volumes:
       - ~/aia1/svcs/searxng:/etc/searxng:ro
       - searxng-data:/var/cache/searxng:rw
