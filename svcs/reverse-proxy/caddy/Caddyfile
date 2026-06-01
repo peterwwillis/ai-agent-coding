@@ -108,6 +108,10 @@
             <div class="description">noVNC web client</div>
         </li>
         <li>
+            <a href="https://woodpeckerci.{$PROXY_DOMAIN}/">Woodpecker CI</a>
+            <div class="description">Lightweight and fast CI/CD platform</div>
+        </li>
+        <li>
             <a href="https://memos.{$PROXY_DOMAIN}/">Memos<span class="protected">(Protected)</span></a>
             <div class="description">Memo and note taking app</div>
         </li>
@@ -210,6 +214,13 @@ localai.{$PROXY_DOMAIN} {
 memos.{$PROXY_DOMAIN} {
     import common
     reverse_proxy {$MEMOS_HOST}:{$MEMOS_PORT} {
+        header_up Host {upstream_hostport}
+    }
+}
+
+woodpeckerci.{$PROXY_DOMAIN} {
+    import common
+    reverse_proxy {$WOODPECKERCI_HOST}:{$WOODPECKERCI_PORT} {
         header_up Host {upstream_hostport}
     }
 }
