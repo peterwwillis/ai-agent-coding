@@ -911,7 +911,10 @@ class MyApp:
             self.model_settings_modes = {}
 
         log(f"Scanning for .gguf models under: {models_dir}")
-        ggufs = sorted(p for p in models_dir.rglob("*.gguf") if p.is_file())
+        ggufs = sorted(
+            p for p in models_dir.rglob("*.gguf")
+            if p.is_file() and "mmproj" not in p.stem.lower()
+        )
         if not ggufs:
             print(f"ERROR: no .gguf files found under: {models_dir}", file=sys.stderr)
             return 3
