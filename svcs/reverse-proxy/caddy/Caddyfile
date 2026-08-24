@@ -149,6 +149,9 @@ openwebui.{$PROXY_DOMAIN} {
     import common
     reverse_proxy {$OPENWEBUI_HOST}:{$OPENWEBUI_PORT} {
         header_up Host {upstream_hostport}
+        header_up Connection {http.request.header.Connection}
+        header_up Upgrade   {http.request.header.Upgrade}
+        header_up X-Forwarded-Prefix /
     }
 }
 

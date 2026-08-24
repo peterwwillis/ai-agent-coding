@@ -7,7 +7,7 @@ install-waydroid-ubuntu:
 	sudo ufw allow in on waydroid0
 	sudo ufw route allow in on waydroid0
 	sudo systemctl enable --now waydroid-container
-	sudo install scrcpy
+	sudo apt install scrcpy
 
 install-sway-conf:
 	mkdir -p ~/.config/sway
