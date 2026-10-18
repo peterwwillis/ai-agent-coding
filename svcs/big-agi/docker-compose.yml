@@ -1,0 +1,30 @@
+services:
+
+  big-agi:
+    image: ghcr.io/enricoros/big-agi:latest
+    container_name: ${DOCKER_CONTAINER_NAME}
+    restart: always
+    ports:
+      - "3001:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    # https://github.com/enricoros/big-AGI/blob/main/docs/environment-variables.md
+    environment:
+      - "PUPPETEER_WSS_ENDPOINT=ws://playwright:3000"
+      #- OLLAMA_API_BASE_URL=http://host.docker.internal:11434
+      #- "SEARXNG_QUERY_URL=http://searxng:8080/search?q=<query>"
+
+    #volumes:
+    #  - open-webui:/app/backend/data
+
+    networks:
+      - ai-agent-lab
+
+#volumes:
+#  open-webui:
+
+networks:
+  ai-agent-lab:
+    external: true
+    name: ai-agent-lab

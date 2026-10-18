@@ -1,12 +1,14 @@
 # --- Stage 1: Build OpenCode ---
-# Uses the upstream bun container to download and install OpenCode
-
+# Uses the upstream bun container to download and install OpenCode.
+# Pinned: the package layout moved before (ding-b89d9ba4) and unpinned
+# installs broke the COPY below. Bump deliberately, verify the binary path.
 FROM oven/bun:alpine AS builder
 
 WORKDIR /build
 
-RUN bun add opencode-ai \
-    && find / | grep -v -E '/sys|/proc'
+# bun add is a LOCAL install: the platform packages (and the binary) land in
+# /build/node_modules, not in bun's global install dir.
+RUN bun add opencode-ai@1.19.3
 
 # --- Stage 2: Final Runtime ---
 # We start from a fresh Alpine to ensure we don't inherit the Bun layer
@@ -28,9 +30,11 @@ RUN addgroup -g ${GID} ${USER} || true \
     && chmod 0440 /etc/sudoers.d/${USER} \
     && echo "${USER}:" | chpasswd -e
 
-# Copy the Alpine Musl binary of opencode
+# Copy the Alpine Musl binary of opencode. Exact package name (no glob):
+# opencode-linux-*64-musl also matches opencode-linux-x64-BASELINE-musl,
+# and COPY with multiple sources needs a directory destination.
 COPY --from=builder \
-    /root/.bun/install/global/node_modules/opencode-linux-*64-musl/bin/opencode \
+    /build/node_modules/opencode-linux-x64-musl/bin/opencode \
     /usr/local/bin/opencode
 
 RUN chmod 755 /usr/local/bin/opencode \
