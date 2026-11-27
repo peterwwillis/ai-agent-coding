@@ -1,0 +1,16 @@
+{
+  "id": "ding-ae3600ce",
+  "title": "Repo scaffold templates for the new skill",
+  "description": "agents/templates/repo/ holds what setup-ai-agent-repo writes: AGENTS.md skeleton with section library, .agents/skills/README.md, CLAUDE.md pointer shim, .gitignore block for agent state (.pi/, .opencode/, .dingles/issues, .dingles/state.json), Makefile check/agent-check target snippet, optional GitHub workflow, safety/permission config examples. Templates must be language-agnostic with placeholders, not Go/TS specific.",
+  "type": "task",
+  "priority": 1,
+  "status": "open",
+  "parent": "ding-e59f9d48",
+  "depends_on": [
+    "ding-bdee5d23"
+  ],
+  "created_at": "2026-11-27T23:15:44.448616048Z",
+  "updated_at": "2026-11-27T23:15:44.448616048Z",
+  "version": 1,
+  "hash": "a5ae6914aa628e05026eca881176908dfe53b4adc7684e032a958738ec330983"
+}
