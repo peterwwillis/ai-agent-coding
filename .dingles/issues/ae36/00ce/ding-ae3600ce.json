@@ -4,13 +4,15 @@
   "description": "agents/templates/repo/ holds what setup-ai-agent-repo writes: AGENTS.md skeleton with section library, .agents/skills/README.md, CLAUDE.md pointer shim, .gitignore block for agent state (.pi/, .opencode/, .dingles/issues, .dingles/state.json), Makefile check/agent-check target snippet, optional GitHub workflow, safety/permission config examples. Templates must be language-agnostic with placeholders, not Go/TS specific.",
   "type": "task",
   "priority": 1,
-  "status": "open",
+  "status": "closed",
   "parent": "ding-e59f9d48",
   "depends_on": [
     "ding-bdee5d23"
   ],
   "created_at": "2026-11-27T23:15:44.448616048Z",
-  "updated_at": "2026-11-27T23:15:44.448616048Z",
-  "version": 1,
-  "hash": "a5ae6914aa628e05026eca881176908dfe53b4adc7684e032a958738ec330983"
+  "updated_at": "2026-11-27T23:28:09.349195938Z",
+  "closed_at": "2026-11-27T23:28:09.349195777Z",
+  "closed_reason": "SKILL.md (detect/interview/write/verify/commit), 8 section blocks, 7 templates",
+  "version": 2,
+  "hash": "762b971bd6eafc192de131c2c02417e88c349654015eae9a67b8bd6c38f24abf"
 }
