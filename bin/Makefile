@@ -12,6 +12,7 @@ test-agents:
 	./tests/test_agents_skills_link.sh
 	./tests/test_agents_skills_install.sh
 	./tests/test_agents_install.sh
+	./tests/test_check_repo.sh
 
 test-python: poetry-install
 	poetry run pytest tests/ -v
