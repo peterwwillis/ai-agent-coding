@@ -1,0 +1,16 @@
+{
+  "id": "ding-9b32a2d6",
+  "title": "Dogfood skill on two existing repos, revise from findings",
+  "description": "Run setup-ai-agent-repo against two real repos with different stacks (candidate: CODEBERG.ORG/MUTABLECC/calculate-ai-cost for Python, GITHUB.COM/PETERWWILLIS/formauth or agent-web-ui for Go/TS). Record what the skill asked that was unnecessary, what it missed, and what the checker false-positived on. Feed findings back into SKILL.md and the templates; file follow-up tickets for gaps. This is the iteration loop the user asked for.",
+  "type": "task",
+  "priority": 2,
+  "status": "open",
+  "parent": "ding-e59f9d48",
+  "depends_on": [
+    "ding-90164bb5"
+  ],
+  "created_at": "2026-11-27T23:15:45.620507325Z",
+  "updated_at": "2026-11-27T23:15:45.620507325Z",
+  "version": 1,
+  "hash": "b9d9ec634195709799251bc0c788991bbe5fd8233aaa9fe0ce02348bb5af954c"
+}
