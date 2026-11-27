@@ -17,16 +17,16 @@ No agent-specific instruction file is ever the source of truth.
 
 | Artifact | Why it exists | Governed by |
 | --- | --- | --- |
-| `AGENTS.md` | The contract: orientation, commands, quality gate, commit rules, hard-won traps | this skill, [writing-for-agents](../writing-for-agents/SKILL.md), [context-engineering](../context-engineering/SKILL.md) |
+| `AGENTS.md` | The contract: orientation, commands, quality gate, commit rules, hard-won traps | this skill, `writing-for-agents`, `context-engineering` |
 | `CLAUDE.md` | One-line pointer so Claude Code lands on `AGENTS.md` | this skill |
-| `.agents/skills/` | Repo-local procedures (repeatable tasks, not one-off instructions) | [writing-for-agents](../writing-for-agents/SKILL.md) |
-| `docs/agents/issue-tracker.md` | Tracker facts that `to-tickets` / `triage` / `to-spec` read | [setup-matt-pocock-skills](../setup-matt-pocock-skills/SKILL.md), [to-tickets](../to-tickets/SKILL.md) |
-| `Makefile` `check` target | One command that means "green" | [build-test-release](../build-test-release/SKILL.md), [constraint-driven-development](../constraint-driven-development/SKILL.md) |
-| `CONSTRAINTS.md` | The written quality bar, so agents cannot quietly lower it | [constraint-driven-development](../constraint-driven-development/SKILL.md) |
+| `.agents/skills/` | Repo-local procedures (repeatable tasks, not one-off instructions) | `writing-for-agents` |
+| `docs/agents/issue-tracker.md` | Tracker facts that `to-tickets` / `triage` / `to-spec` read | `setup-matt-pocock-skills`, `to-tickets` |
+| `Makefile` `check` target | One command that means "green" | `build-test-release`, `constraint-driven-development` |
+| `CONSTRAINTS.md` | The written quality bar, so agents cannot quietly lower it | `constraint-driven-development` |
 | `.gitignore` block | Keeps agent state out of commits | this skill |
-| `docs/research/`, `docs/offline/`, `docs/adr/` | Where findings and decisions survive | [research-docs-workflow](../research-docs-workflow/SKILL.md), [offline-web-snapshots](../offline-web-snapshots/SKILL.md), [documentation-and-adrs](../documentation-and-adrs/SKILL.md) |
-| `CONTEXT.md` | Shared vocabulary for the domain | [domain-modeling](../domain-modeling/SKILL.md) |
-| `.github/workflows/` (optional) | The same `check` on every push | [ci-cd-and-automation](../ci-cd-and-automation/SKILL.md) |
+| `docs/research/`, `docs/offline/`, `docs/adr/` | Where findings and decisions survive | `research-docs-workflow`, `offline-web-snapshots`, `documentation-and-adrs` |
+| `CONTEXT.md` | Shared vocabulary for the domain | `domain-modeling` |
+| `.github/workflows/` (optional) | The same `check` on every push | `ci-cd-and-automation` |
 
 Order matters: orientation before rules, rules before procedures, procedures
 before CI. Each phase is verifiable on its own.
@@ -61,6 +61,11 @@ and whether issue tracking exists (`.dingles/`, `.scratch/`, GitHub issues).
   add missing sections, leave hand-written guidance intact, then verify.
 - The repo is a fork/vendored upstream → agent files usually belong in a
   private overlay, not in the fork. Ask.
+- The repo is an upstream you *contribute* to (not own) → read its
+  `CONTRIBUTING.md` and existing `AGENTS.md` first. Many projects forbid
+  automated commits, PRs and comments outright; the section you write then is
+  a contribution policy, not a quality gate. Never add your own workflow rules
+  to someone else's repo.
 
 ## Phase 1 — Interview (four questions, batched)
 
@@ -106,6 +111,9 @@ Start from [templates/AGENTS.md](templates/AGENTS.md). Its sections come from
 | Docs and research | when knowledge outlives the task | research committed, sources dated, links clickable |
 | Skills | the repo has any `.agents/skills/` | procedures belong in skills, not in AGENTS.md |
 | Safety | always | no `/tmp`, no `sudo`, no unapproved internet writes |
+| Worktrees | the repo is shared, or `main` must stay clean | worktree-per-change, no edits in `main` |
+| Knowledge base | the repo accumulates durable research | memory files with indexes, searched on demand |
+| Pull requests | the repo takes PRs, or it is an upstream you contribute to | draft-then-ready, never merge, never write PR prose |
 
 Rules for this file:
 
@@ -119,6 +127,13 @@ Rules for this file:
 - **No secrets, no host-specific paths** that only work on one machine; put
   those in the machine docs and link them.
 
+### 15. Worktrees (optional)
+
+If `main` must stay clean (shared repo, deploy branch, or the user works in
+worktrees already), add [sections/15-worktrees.md](sections/15-worktrees.md).
+Do not add it to a solo repo: a mandatory worktree in a one-person repo is
+ceremony that agents will half-follow.
+
 ### 20. `CLAUDE.md` — pointer, not a copy
 
 [templates/CLAUDE.md](templates/CLAUDE.md): one line telling Claude to read
@@ -128,7 +143,7 @@ Rules for this file:
 
 Create the directory only if the repo has repeatable procedures (release steps,
 data refresh, provider onboarding). Copy [templates/skills-README.md](templates/skills-README.md)
-and follow [writing-for-agents](../writing-for-agents/SKILL.md): frontmatter
+and follow `writing-for-agents`: frontmatter
 `name` + `description` that says *when* to use it, procedure over prose,
 reference existing skills by name instead of restating them.
 
@@ -159,11 +174,15 @@ is committed will conflict on every clone.
 2. Add a short `AGENTS.md` section: the command, what it runs, and the rule
    that a red tree is never committed.
 3. If the user wants the bar written down (recommended for anything long-lived),
-   run the [constraint-driven-development](../constraint-driven-development/SKILL.md)
+   run the `constraint-driven-development`
    interview and write `CONSTRAINTS.md`. Skip it for throwaway repos.
 4. For a repo with commits or releases to automate, hand the pipeline to
-   [build-test-release](../build-test-release/SKILL.md) rather than inventing
+   `build-test-release` rather than inventing
    one here.
+5. Lockfiles are part of the gate: regenerate them with the tool version that
+   wrote them (`poetry.lock`, `uv.lock`, `package-lock.json` all record it),
+   then `--no-update`/normal install. A lockfile churned by a newer tool turns
+   a one-line dependency change into a 500-line review.
 
 ### 60. Docs and research layout (per Phase 1 answer)
 
@@ -172,41 +191,54 @@ mkdir -p docs/research docs/offline docs/adr
 ```
 
 - `docs/research/` — one file per topic, sources with retrieval dates
-  ([research-docs-workflow](../research-docs-workflow/SKILL.md)).
+  (`research-docs-workflow`).
 - `docs/offline/` — cached snapshots of pages the docs link
-  ([offline-web-snapshots](../offline-web-snapshots/SKILL.md)).
+  (`offline-web-snapshots`).
 - `docs/adr/` — decisions and their reasoning
-  ([documentation-and-adrs](../documentation-and-adrs/SKILL.md)).
+  (`documentation-and-adrs`).
 - `CONTEXT.md` — domain vocabulary
-  ([domain-modeling](../domain-modeling/SKILL.md)). Write it only when the repo
+  (`domain-modeling`). Write it only when the repo
   has vocabulary worth pinning; an empty glossary is noise.
 
 Add the "Docs and research" section to `AGENTS.md` so the agent writes findings
 there instead of leaving them in a transcript.
 
-### 70. Safety
+### 75. Knowledge base (optional)
 
-Add the "Safety" section from [sections/safety.md](sections/safety.md). It
+Only for a repo that accumulates research across many sessions: add
+[sections/75-memory.md](sections/75-memory.md). For everything else, the
+`docs/research/` layout in step 60 is the right amount of memory.
+
+### 80. Pull requests (optional)
+
+If the repo takes PRs — or is an upstream you contribute to — add
+[sections/85-pull-requests.md](sections/85-pull-requests.md). It is the
+section that prevents the two failure modes that get agents banned: merging
+someone else's work, and writing PR/issue prose in the user's voice.
+
+### 85. Safety
+
+Add the "Safety" section from [sections/90-safety.md](sections/90-safety.md). It
 covers the traps that have actually bitten: `/tmp` writes, `sudo` from a
 non-interactive shell, unapproved internet posts, destructive git. For
 agent-side guardrails (hooks that block `git reset --hard`, `push --force`,
-`clean -fd`) run [git-guardrails-claude-code](../git-guardrails-claude-code/SKILL.md)
+`clean -fd`) run `git-guardrails-claude-code`
 or configure the equivalent deny rules in the agent you use — and say clearly
 in `AGENTS.md` that those hooks exist, because an agent that does not know a
 hook exists will fight it.
 
 For anything that accepts untrusted input, use
-[security-and-hardening](../security-and-hardening/SKILL.md); this skill only
+`security-and-hardening`; this skill only
 sets the *working* rules, it does not audit code.
 
-### 80. `.gitignore` block
+### 90. `.gitignore` block
 
 Append [templates/gitignore.block](templates/gitignore.block). Agent state is
 machine state: sessions, plans, local settings and tracker caches must never be
 committed. Installed skills (`~/.agents/skills`) are global, not per-repo; a
 repo should only commit *authored* skills.
 
-### 90. CI (optional)
+### 95. CI (optional)
 
 If the repo already has CI, make it run the same `make check`. If not, copy
 [templates/workflow-ci.yml](templates/workflow-ci.yml) only when the user asks

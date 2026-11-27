@@ -84,7 +84,7 @@ else
         warn "$agents_md does not say where work is tracked"
     fi
 
-    if grep -qiE 'make check|npm run check|just check|task check|pre-commit|test suite' "$repo/$agents_md"; then
+    if grep -qiE 'make[^`]*\b(check|test)\b|npm run [a-z:._-]*(check|test)|just (check|test)|task (check|test)|pre-commit|test suite' "$repo/$agents_md"; then
         ok "$agents_md declares a quality gate"
     else
         warn "$agents_md does not name the command that means green"
@@ -143,12 +143,18 @@ else
 fi
 
 # ------------------------------------------------------------ quality gate
-if grep -qE 'make check' "$repo/AGENTS.md" 2>/dev/null && [ -f "$repo/Makefile" ]; then
-    if grep -qE '^check[[:space:]]*:' "$repo/Makefile"; then
-        ok "Makefile has a check target (declared in AGENTS.md)"
-    else
-        err "AGENTS.md says 'make check' but the Makefile has no check target"
-    fi
+if [ -f "$repo/Makefile" ] && [ -f "$repo/$agents_md" ]; then
+    for target in check test; do
+        # Only consider the root Makefile: a `make -C <dir> <target>` line is
+        # about another Makefile, so it is skipped rather than guessed at.
+        if grep -E "make[^\`]*\b$target\b" "$repo/$agents_md" | grep -vqE -- '-C '; then
+            if grep -qE "^$target[[:space:]]*:" "$repo/Makefile"; then
+                ok "Makefile has a '$target' target (named in $agents_md)"
+            else
+                err "$agents_md names 'make $target' but the Makefile has no '$target' target"
+            fi
+        fi
+    done
 fi
 
 # --------------------------------------------------------------- .gitignore
@@ -185,6 +191,13 @@ prose_md() {
     printf '%s\n' "$files" | grep -E '\.md$' | grep -vE '^(docs/|\.agents/|templates/)'
 }
 
+# Files whose relative links are not this repo's links: skill templates and
+# section stubs point at placeholders, offline snapshots preserve the origin
+# page's links (which never resolve locally).
+not_repo_links() {
+    grep -vE '^(\.?agents/skills/[^/]+/(templates|sections|scripts)/|docs/offline/|templates/)'
+}
+
 # md_links <file>: markdown link targets outside fenced code blocks.
 md_links() {
     awk '
@@ -213,7 +226,7 @@ fi
 
 # --------------------------------------------------------- relative md links
 : > "$work/broken-links"
-printf '%s\n' "$files" | grep -E '\.md$' | while read -r f; do
+printf '%s\n' "$files" | grep -E '\.md$' | not_repo_links | while read -r f; do
     [ -f "$repo/$f" ] || continue
     dir=$(dirname "$repo/$f")
     md_links "$repo/$f" | while read -r link; do

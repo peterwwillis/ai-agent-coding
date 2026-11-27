@@ -11,3 +11,8 @@ the repo-specific check that has actually caught bugs here:
 
 A visual or behavioural anomaly is a bug: file it with the artifact attached
 before moving on.
+
+Run the suite so it cannot disturb the machine's owner: tests that open
+windows, dialogs or browsers get their own display or headless instance, never
+the live session. A test that steals focus or pops a dialog while someone is
+working is a defect, not a quirk.

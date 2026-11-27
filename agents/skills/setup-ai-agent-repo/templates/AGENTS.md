@@ -23,13 +23,16 @@ outcome where it is not obvious.>
 Paste in the sections from the skill's sections/ directory that apply, in this
 order, then delete this comment and any section you did not use:
 
-  20-issue-tracking-dingles.md   or  20-issue-tracking-generic.md
+  15-worktrees.md                       (optional)
+  20-issue-tracking-dingles.md          (or 20-issue-tracking-generic.md)
   30-quality-gate.md
   40-commit-discipline.md
   50-learnings.md
   60-verification.md
   70-docs-and-research.md
+  75-memory.md                          (optional)
   80-skills.md
+  85-pull-requests.md                   (optional)
   90-safety.md
 
 Keep this file under ~150 lines. When a section needs more depth, put it in

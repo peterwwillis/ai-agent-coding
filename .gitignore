@@ -17,3 +17,9 @@
 # dingles issue storage cache
 .dingles/issues
 .dingles/state.json
+
+# AI agent state (machine-local, never commit)
+.pi/
+.opencode/
+.claude/settings.local.json
+.scratch/
