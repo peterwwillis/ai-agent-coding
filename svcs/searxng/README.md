@@ -9,4 +9,6 @@ $ make install
 $ make up
 ```
 
-Access at http://localhost:18888
+Access at `http://localhost:18888/search` on local machine.
+
+In other Docker containers, access at `http://host.docker.internal:18888/search`.
