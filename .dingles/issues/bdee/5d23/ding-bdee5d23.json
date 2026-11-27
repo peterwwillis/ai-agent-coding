@@ -4,13 +4,14 @@
   "description": "Author agents/skills/setup-ai-agent-repo/SKILL.md: agent-agnostic, one-time repo bootstrap. Shape: detect -\u003e interview (batched, few questions) -\u003e scaffold -\u003e verify -\u003e commit. Each scaffold step names the existing skill that governs it (writing-for-agents, context-engineering, constraint-driven-development, spec-driven-development, planning-and-task-breakdown, to-tickets, tdd, incremental-implementation, git-workflow-and-versioning, code-review, documentation-and-adrs, research-docs-workflow, offline-web-snapshots, security-and-hardening, observability-and-instrumentation, build-test-release, setup-pre-commit, pr, using-agent-skills) instead of restating their content. Include the AGENTS.md section library distilled from existing repos (quick reference, dingles block, quality gate, commit discipline, learnings/hard-won traps, verification ritual, docs+research, CLAUDE.md pointer).",
   "type": "task",
   "priority": 1,
-  "status": "open",
+  "status": "in_progress",
+  "assignee": "peterw",
   "parent": "ding-e59f9d48",
   "depends_on": [
     "ding-93cc2dcf"
   ],
   "created_at": "2026-11-27T23:15:42.577019448Z",
-  "updated_at": "2026-11-27T23:15:42.577019448Z",
-  "version": 1,
-  "hash": "9fb9a0de447b1ab0b94964583697848c5677a4da3a2ee426fcc5265b3f908275"
+  "updated_at": "2026-11-27T23:25:22.415390818Z",
+  "version": 2,
+  "hash": "51b861aa65f9d28578034f04ff6484cce0749fd0c8507c52fee2099a4b948744"
 }
