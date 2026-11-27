@@ -11,5 +11,9 @@ npm:@qwen-code/qwen-code latest
 npm:@github/copilot latest
 
 shellcheck latest
+pi latest
+claude-code latest
+github:anomalyco/opencode latest
+npm:agent-browser latest
 
 ollama latest

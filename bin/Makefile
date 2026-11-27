@@ -9,6 +9,9 @@ test: test-agents test-python
 test-agents:
 	./tests/test_agents_md_sync.sh
 	./tests/test_agents_shims.sh
+	./tests/test_agents_skills_link.sh
+	./tests/test_agents_skills_install.sh
+	./tests/test_agents_install.sh
 
 test-python: poetry-install
 	poetry run pytest tests/ -v
