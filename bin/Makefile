@@ -1,11 +1,15 @@
-
-.PHONY: test update-cache poetry-install ruff-format
+.PHONY: test test-agents test-python update-cache poetry-install ruff-format
 
 update-cache: poetry-install
 	./ollama-to-llamacpp-modelcache.sh --hardlink --sudo
 	poetry run ./llama-swap-config-gen.py --verbose --prune-missing
 
-test: poetry-install
+test: test-agents test-python
+
+test-agents:
+	./tests/test_agents_md_sync.sh
+
+test-python: poetry-install
 	poetry run pytest tests/ -v
 
 poetry-install:

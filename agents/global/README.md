@@ -44,6 +44,26 @@ Consequences worth knowing:
   in fresh markers. It is never inserted into the middle automatically.
 - `--apply` backs up the live file to `<file>.bak-<timestamp>` before writing.
 
+## First run on a machine
+
+The live file is `~/.agents/AGENTS.md` (`AGENTS_MD_FILE` overrides it). On a
+machine that already has global rules somewhere else — `~/.pi/agent/AGENTS.md`
+is the usual case — pick one migration:
+
+```sh
+# The old file's content already lives in these fragments: start clean and
+# keep the old file around as the backup.
+bin/agents-md-sync.sh --seed-empty --apply
+cp -p ~/.pi/agent/AGENTS.md ~/.pi/agent/AGENTS.md.pre-sync
+
+# The old file has hand-written rules that are NOT in any fragment: copy it
+# in, then move each rule into a fragment and run --apply again.
+bin/agents-md-sync.sh --seed-from ~/.pi/agent/AGENTS.md --apply
+```
+
+`bin/agents-shims.sh` then points each agent's instruction file at the
+canonical one, so there is a single file to edit and a single file to sync.
+
 ## What belongs here
 
 Only rules that must apply in **every** session, in **every** repo: consent and
