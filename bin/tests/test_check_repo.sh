@@ -124,7 +124,7 @@ make_good_repo "$bad"
 printf 'test:\n\t@true\n' > "$bad/Makefile"
 git -C "$bad" add -A >/dev/null 2>&1
 if "$check" "$bad" --quiet > "$tmp/o9" 2>&1; then fail "missing check target should fail"; fi
-grep -q 'no check target' "$tmp/o9" || fail "missing check target not reported"
+grep -q "no 'check' target" "$tmp/o9" || fail "missing check target not reported"
 pass "declared gate must exist"
 
 # 9. a missing .gitignore entry for agent state is a warning.
