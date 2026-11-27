@@ -1,0 +1,16 @@
+{
+  "id": "ding-1488a4d4",
+  "title": "Migrate locally-authored skills into agents/skills",
+  "description": "Eight skills exist only in ~/.agents/skills with no upstream and no copy in git: agent-browser, alltrails-trail-data, bot-protected-fetching, browser-use-xvfb, build-test-release, generate-code-docs, offline-web-snapshots, research-docs-workflow. A machine rebuilt from this repo would lose them.\n\nMove each into agents/skills/\u003cname\u003e/ (git history: preserve the ~/.agents commit trail by noting the source commit), then replace the local dir with the per-skill symlink via bin/agents-skills-link.sh. Check each SKILL.md frontmatter while moving it, and check whether any contains machine-local paths or secrets that must be parameterised.\n\nDecide per skill: keep as authored (symlinked) vs find a real upstream and move it to manifest.txt — build-test-release and generate-code-docs may be publishable later (see ding-aa1db744).",
+  "type": "task",
+  "priority": 1,
+  "status": "open",
+  "parent": "ding-e59f9d48",
+  "depends_on": [
+    "ding-045556f7"
+  ],
+  "created_at": "2026-11-27T23:22:37.568896079Z",
+  "updated_at": "2026-11-27T23:22:37.568896079Z",
+  "version": 1,
+  "hash": "bf348b50dd664152470f2e5c54d67128b32f3404f9088d512c1bd34fecd600b8"
+}
