@@ -1,0 +1,16 @@
+{
+  "id": "ding-7032be4b",
+  "title": "Document agents/ inventory + design rationale",
+  "description": "agents/README.md: what is installed and where it lands, the fragment/chunk model, why settings.json is not managed, how to add a skill (authored vs third-party), per-agent shim map, and how to recover a machine from scratch. Link every referenced markdown file as a clickable relative link.",
+  "type": "task",
+  "priority": 3,
+  "status": "open",
+  "parent": "ding-e59f9d48",
+  "depends_on": [
+    "ding-bdee5d23"
+  ],
+  "created_at": "2026-11-27T23:15:46.242565288Z",
+  "updated_at": "2026-11-27T23:15:46.242565288Z",
+  "version": 1,
+  "hash": "10aad217f5d3e04694024635490997be0e604289d7ee1a79cf34b34759cda14a"
+}
