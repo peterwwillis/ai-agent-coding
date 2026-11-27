@@ -1,0 +1,16 @@
+{
+  "id": "ding-65006b6b",
+  "title": "mise agents: add pi + host wrappers + make/agents.Makefile",
+  "description": "Add pi to the mise-installed agent tools (env/local/linux/thinkpad/user/mise-agents/Makefile.inc) plus any missing CLI deps used in agent workflows. Add make/agents.Makefile with install/check targets that call bin/agents-*.sh, and host wrappers env/local/linux/thinkpad/user/ai-agents/Makefile and env/local/macos/macdaddy/user/ai-agents/Makefile following the existing GIT_ROOTDIR convention. Keep the macOS side honest about what actually works there.",
+  "type": "task",
+  "priority": 1,
+  "status": "open",
+  "parent": "ding-e59f9d48",
+  "depends_on": [
+    "ding-93cc2dcf"
+  ],
+  "created_at": "2026-11-27T23:15:41.426925319Z",
+  "updated_at": "2026-11-27T23:15:41.426925319Z",
+  "version": 1,
+  "hash": "f1c076b0d85fe9e7d7a3cda75fe585d98c68f6324345a1a66c7467326e90ee55"
+}
