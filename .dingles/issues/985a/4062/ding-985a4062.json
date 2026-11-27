@@ -4,13 +4,14 @@
   "description": "One canonical generated file (~/.agents/AGENTS.md) with thin per-agent shims so every agent reads the same rules: ~/.pi/agent/AGENTS.md, ~/.claude/CLAUDE.md, ~/.config/opencode/AGENTS.md, ~/.gemini/GEMINI.md. Installer creates a shim only when missing, backs up and reports when a real file exists, never silently overwrites user content. Research and record the exact file each agent reads (verify against docs, do not guess).",
   "type": "task",
   "priority": 1,
-  "status": "open",
+  "status": "in_progress",
+  "assignee": "peterw",
   "parent": "ding-e59f9d48",
   "depends_on": [
     "ding-5c719446"
   ],
   "created_at": "2026-11-27T23:15:39.602066519Z",
-  "updated_at": "2026-11-27T23:15:39.602066519Z",
-  "version": 1,
-  "hash": "f62fcfe6dec55e73e94c7c67ccb23758ec685b599a5ae540abb3cd09f69b7011"
+  "updated_at": "2026-11-27T23:19:02.093773867Z",
+  "version": 2,
+  "hash": "96c0b48b57bb5ceb135be654b92b6dc58e9596f026a6e818bc5c4719d86829d5"
 }
