@@ -9,8 +9,16 @@
   "depends_on": [
     "ding-045556f7"
   ],
+  "comments": [
+    {
+      "id": "cmt-0ca708f6",
+      "author": "peterw",
+      "body": "Also decide what to do with the repo-local .agents/skills/add-docker-service: it is authored, so it belongs in agents/skills/ with a per-skill symlink, but moving it makes it globally visible to every agent (behaviour change, needs a yes).",
+      "created_at": "2026-11-27T23:32:52.703358072Z"
+    }
+  ],
   "created_at": "2026-11-27T23:22:37.568896079Z",
-  "updated_at": "2026-11-27T23:22:37.568896079Z",
-  "version": 1,
-  "hash": "bf348b50dd664152470f2e5c54d67128b32f3404f9088d512c1bd34fecd600b8"
+  "updated_at": "2026-11-27T23:32:52.703366508Z",
+  "version": 2,
+  "hash": "3bcf768f7a9f843141d23678c74236642015b5d3c331d8ecb4973cd7deaee594"
 }
