@@ -1,0 +1,16 @@
+{
+  "id": "ding-aa1db744",
+  "title": "Backlog: publish authored skills for npx skills install",
+  "description": "Deferred by the user to a later date. Make the repo work as an installable skill source so authored skills (setup-ai-agent-repo and future ones) can be installed with npx skills add \u003crepo\u003e instead of only per-skill symlinks: repo layout expected by the CLI, tags/releases, docs. Blocked until the symlink flow is proven.",
+  "type": "task",
+  "priority": 4,
+  "status": "open",
+  "parent": "ding-e59f9d48",
+  "depends_on": [
+    "ding-045556f7"
+  ],
+  "created_at": "2026-11-27T23:15:46.8997807Z",
+  "updated_at": "2026-11-27T23:15:46.8997807Z",
+  "version": 1,
+  "hash": "c6fdf597e1063ce0c4f91d1b3506b728648cc33f2ed2533da24d174696962662"
+}
