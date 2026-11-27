@@ -4,14 +4,16 @@
   "description": "Author agents/skills/setup-ai-agent-repo/SKILL.md: agent-agnostic, one-time repo bootstrap. Shape: detect -\u003e interview (batched, few questions) -\u003e scaffold -\u003e verify -\u003e commit. Each scaffold step names the existing skill that governs it (writing-for-agents, context-engineering, constraint-driven-development, spec-driven-development, planning-and-task-breakdown, to-tickets, tdd, incremental-implementation, git-workflow-and-versioning, code-review, documentation-and-adrs, research-docs-workflow, offline-web-snapshots, security-and-hardening, observability-and-instrumentation, build-test-release, setup-pre-commit, pr, using-agent-skills) instead of restating their content. Include the AGENTS.md section library distilled from existing repos (quick reference, dingles block, quality gate, commit discipline, learnings/hard-won traps, verification ritual, docs+research, CLAUDE.md pointer).",
   "type": "task",
   "priority": 1,
-  "status": "in_progress",
+  "status": "closed",
   "assignee": "peterw",
   "parent": "ding-e59f9d48",
   "depends_on": [
     "ding-93cc2dcf"
   ],
   "created_at": "2026-11-27T23:15:42.577019448Z",
-  "updated_at": "2026-11-27T23:25:22.415390818Z",
-  "version": 2,
-  "hash": "51b861aa65f9d28578034f04ff6484cce0749fd0c8507c52fee2099a4b948744"
+  "updated_at": "2026-11-27T23:28:09.972422768Z",
+  "closed_at": "2026-11-27T23:28:09.972422647Z",
+  "closed_reason": "Orchestrator skill with per-phase skill references and anti-pattern list",
+  "version": 3,
+  "hash": "3ca0e83b77c3773f48a8dd65e209e43e48b22fcd946199d3d7ee6f05def12055"
 }
