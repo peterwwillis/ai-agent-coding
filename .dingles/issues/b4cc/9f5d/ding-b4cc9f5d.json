@@ -1,0 +1,16 @@
+{
+  "id": "ding-b4cc9f5d",
+  "title": "Pinned third-party skills manifest + install script",
+  "description": "agents/skills/manifest.txt pins source@skill (mattpocock/skills, vercel-labs/skills, ...) matching the current ~/.agents/skills set. bin/agents-skills-install.sh installs them with npx skills (agent-agnostic: writes .claude/skills, .pi/agent/skills, etc. per selection) and supports --check to report drift against ~/.agents/.skill-lock.json. Verify the real npx skills CLI flags before committing, do not invent them.",
+  "type": "task",
+  "priority": 2,
+  "status": "open",
+  "parent": "ding-e59f9d48",
+  "depends_on": [
+    "ding-93cc2dcf"
+  ],
+  "created_at": "2026-11-27T23:15:40.208410513Z",
+  "updated_at": "2026-11-27T23:15:40.208410513Z",
+  "version": 1,
+  "hash": "2f2e9dff6d390ff8ecd1f61c1e85048c325c298d7cf3da9e80b54770f4695efb"
+}
