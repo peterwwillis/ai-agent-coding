@@ -8,6 +8,7 @@ test: test-agents test-python
 
 test-agents:
 	./tests/test_agents_md_sync.sh
+	./tests/test_agents_shims.sh
 
 test-python: poetry-install
 	poetry run pytest tests/ -v
