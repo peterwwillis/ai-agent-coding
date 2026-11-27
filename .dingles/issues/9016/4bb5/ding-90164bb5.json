@@ -1,0 +1,16 @@
+{
+  "id": "ding-90164bb5",
+  "title": "bin/agent-repo-check.sh verification for the skill",
+  "description": "Agent-agnostic checker for a repo set up by setup-ai-agent-repo: AGENTS.md exists with quick-reference + tracker + learnings headings, CLAUDE.md pointer present, .agents/skills entries have valid name/description frontmatter, declared quality-gate command exists (Makefile check target), agent state dirs gitignored, tracked markdown has no TODO lists when an issue tracker is configured, relative markdown links resolve. Output findings with file:line and non-zero exit on failure; add tests following the bin/tests harness.",
+  "type": "task",
+  "priority": 2,
+  "status": "open",
+  "parent": "ding-e59f9d48",
+  "depends_on": [
+    "ding-ae3600ce"
+  ],
+  "created_at": "2026-11-27T23:15:45.02491484Z",
+  "updated_at": "2026-11-27T23:15:45.02491484Z",
+  "version": 1,
+  "hash": "4d83b7a54d536a53afaef78e560266d2aa57290184377caf628bf9dac1b442ec"
+}
