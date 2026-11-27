@@ -4,11 +4,13 @@
   "description": "Create the top-level agents/ directory that holds everything needed to configure a machine for AI agent coding. Subdirs: global/ (AGENTS.md rule fragments), skills/ (manifest.txt + authored skills), pi/, claude/, opencode/, templates/repo/, hosts/. Add agents/README.md with an inventory of what is installed, where it lands, and why (agents, skills, MCP, safety extensions, servers). Follow existing repo conventions (env/local passthrough Makefiles, make/*.Makefile includes, bin/ scripts).",
   "type": "task",
   "priority": 1,
-  "status": "in_progress",
+  "status": "closed",
   "assignee": "peterw",
   "parent": "ding-e59f9d48",
   "created_at": "2026-11-27T23:15:38.487849607Z",
-  "updated_at": "2026-11-27T23:16:12.684699056Z",
-  "version": 2,
-  "hash": "ba11546308c4b1e58972a0cbb0d0be396360c815f43171d7bd54e8c6db746c3a"
+  "updated_at": "2026-11-27T23:17:06.652662102Z",
+  "closed_at": "2026-11-27T23:17:06.652661842Z",
+  "closed_reason": "agents/ tree, inventory README, per-agent targets map, and managed-vs-machine-owned notes in place",
+  "version": 3,
+  "hash": "39978ad9f8e929cb2e2340eabcefe8d840be62616ba50e889b5523a842720adb"
 }
