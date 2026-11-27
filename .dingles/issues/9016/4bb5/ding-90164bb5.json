@@ -4,13 +4,15 @@
   "description": "Agent-agnostic checker for a repo set up by setup-ai-agent-repo: AGENTS.md exists with quick-reference + tracker + learnings headings, CLAUDE.md pointer present, .agents/skills entries have valid name/description frontmatter, declared quality-gate command exists (Makefile check target), agent state dirs gitignored, tracked markdown has no TODO lists when an issue tracker is configured, relative markdown links resolve. Output findings with file:line and non-zero exit on failure; add tests following the bin/tests harness.",
   "type": "task",
   "priority": 2,
-  "status": "open",
+  "status": "closed",
   "parent": "ding-e59f9d48",
   "depends_on": [
     "ding-ae3600ce"
   ],
   "created_at": "2026-11-27T23:15:45.02491484Z",
-  "updated_at": "2026-11-27T23:15:45.02491484Z",
-  "version": 1,
-  "hash": "4d83b7a54d536a53afaef78e560266d2aa57290184377caf628bf9dac1b442ec"
+  "updated_at": "2026-11-27T23:28:14.68069351Z",
+  "closed_at": "2026-11-27T23:28:14.68069339Z",
+  "closed_reason": "checker + 9-case test suite; lives with the skill (scripts/) so it works through the symlink",
+  "version": 2,
+  "hash": "2df5dd287944367cae357aef19eb3307d5ea5c460df2655471d4bba0d327f9db"
 }
