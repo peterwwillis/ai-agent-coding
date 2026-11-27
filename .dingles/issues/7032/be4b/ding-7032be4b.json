@@ -4,13 +4,15 @@
   "description": "agents/README.md: what is installed and where it lands, the fragment/chunk model, why settings.json is not managed, how to add a skill (authored vs third-party), per-agent shim map, and how to recover a machine from scratch. Link every referenced markdown file as a clickable relative link.",
   "type": "task",
   "priority": 3,
-  "status": "open",
+  "status": "closed",
   "parent": "ding-e59f9d48",
   "depends_on": [
     "ding-bdee5d23"
   ],
   "created_at": "2026-11-27T23:15:46.242565288Z",
-  "updated_at": "2026-11-27T23:15:46.242565288Z",
-  "version": 1,
-  "hash": "10aad217f5d3e04694024635490997be0e604289d7ee1a79cf34b34759cda14a"
+  "updated_at": "2026-11-27T23:31:38.790477405Z",
+  "closed_at": "2026-11-27T23:31:38.790477114Z",
+  "closed_reason": "agents/README inventory + docs/agent-setup.md evidence/decisions",
+  "version": 2,
+  "hash": "24c470d39470d64ff3385939593de8532eeee073d758ee4220421235eb625ed2"
 }
