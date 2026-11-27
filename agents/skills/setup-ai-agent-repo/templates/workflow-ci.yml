@@ -1,0 +1,21 @@
+# Runs the same gate the agent is told to run. Keep the two in sync: if
+# AGENTS.md says `make check`, this file runs `make check` and nothing else.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Replace with the repo's real setup step (mise, setup-node, setup-python…)
+      - name: Install toolchain
+        run: |
+          echo "configure the toolchain here" >&2
+          exit 1
+      - name: Gate
+        run: make check

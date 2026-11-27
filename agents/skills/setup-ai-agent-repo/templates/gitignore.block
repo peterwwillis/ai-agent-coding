@@ -1,0 +1,15 @@
+# --- AI agent state (machine-local, never commit) ---------------------------
+# Agent config/state directories. Authored skills and AGENTS.md ARE committed;
+# sessions, plans, caches and local settings are not.
+.pi/
+.opencode/
+.claude/settings.local.json
+.aider*
+.cursor/
+
+# Issue tracker working copies (the store lives on its own branch/cache).
+.dingles/issues
+.dingles/state.json
+.scratch/
+
+# --- end AI agent state -----------------------------------------------------

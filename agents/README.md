@@ -7,7 +7,8 @@ and Gemini CLI, and the installers that put them in place.
 
 The other half — standing up repos — is a skill, not a directory:
 [setup-ai-agent-repo](./skills/setup-ai-agent-repo/SKILL.md) plus the
-templates it writes from (`templates/repo/`).
+templates it writes from
+([skills/setup-ai-agent-repo/templates/](./skills/setup-ai-agent-repo/templates/)).
 
 Everything here is deliberately **agent-agnostic**: one canonical instruction
 file, one skills directory, thin per-agent shims. Pi is first-class because it
@@ -23,7 +24,8 @@ is the daily driver, not because the layout is Pi-specific.
 | [`targets.tsv`](./targets.tsv) | Agent → instruction-file → skills-dir map | consumed by `bin/agents-shims.sh` |
 | [`pi/`](./pi/README.md) | Pi-specific notes and optional helpers | — |
 | [`claude/`](./claude/README.md) | Claude Code notes | — |
-| [`templates/repo/`](./templates/repo/) | What `setup-ai-agent-repo` writes into a repo | target repo |
+| [`gemini/`](./gemini/README.md) | The older Gemini rule file, kept as the drift example | — |
+| [`skills/setup-ai-agent-repo/`](./skills/setup-ai-agent-repo/SKILL.md) | Skill + templates that scaffold a repo | target repo |
 
 ## Install
 

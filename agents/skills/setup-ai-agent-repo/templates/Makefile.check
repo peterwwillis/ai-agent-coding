@@ -1,0 +1,12 @@
+# Paste into the repo Makefile, replacing the command bodies with the real
+# ones. `make check` is the single gate AGENTS.md and CI both point at.
+
+.PHONY: check test lint
+
+check: lint test
+
+test:
+	<real test command, e.g. go test ./... | pytest | npm test>
+
+lint:
+	<real lint/typecheck command, or delete this target and drop it from check>

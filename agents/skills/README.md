@@ -28,7 +28,7 @@ Rules for an authored skill:
 - Keep the skill a procedure, not an essay: numbered phases, concrete file
   paths, commands that can be run.
 - Anything longer than a screenful that the skill must *produce* belongs in
-  [`../templates/`](../templates/) next to the skill that consumes it.
+  [`setup-ai-agent-repo/templates/`](setup-ai-agent-repo/templates/) next to the skill that consumes it.
 
 ## Installed from upstream
 
