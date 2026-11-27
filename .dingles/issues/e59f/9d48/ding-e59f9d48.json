@@ -1,0 +1,17 @@
+{
+  "id": "ding-e59f9d48",
+  "title": "Bootstrap AI agent coding environment (machine + repo)",
+  "description": "Bootstrap a machine and any new repo for AI agent coding.\n\nMachine side (this repo): agents/ tree with global AGENTS.md rule fragments + chunk-sync script, pinned third-party skills manifest (npx skills), authored-skill symlinks, Pi/Claude/OpenCode host wiring, mise tool additions, and host wrappers following existing env/local + make/ + bin/ conventions.\n\nRepo side: one agent-agnostic skill 'setup-ai-agent-repo' that explores, interviews, scaffolds and verifies a repo, referencing existing skills by name instead of re-teaching them.\n\nDecisions confirmed by user: agents/ tree + make include; global AGENTS.md generated from fragments with chunk-level sync into the live editable file; Pi settings.json NOT managed (optional targeted-update helper only, not expected to be used); authored skills symlinked per-skill into ~/.agents/skills; third-party skills via pinned manifest + npx skills; agent targets = Pi, Claude Code, OpenCode/Gemini/Copilot/Cline; skill = orchestrator + check script.",
+  "type": "epic",
+  "priority": 1,
+  "status": "open",
+  "tags": [
+    "agents",
+    "setup",
+    "skills"
+  ],
+  "created_at": "2026-11-27T23:15:18.209885043Z",
+  "updated_at": "2026-11-27T23:15:18.209885043Z",
+  "version": 1,
+  "hash": "de3cbbf411beb3bc6ee0cfea35d78f39e71da24efa004cad8bee4c14470d195a"
+}
