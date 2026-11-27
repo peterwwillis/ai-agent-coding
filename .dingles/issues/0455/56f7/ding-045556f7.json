@@ -4,14 +4,16 @@
   "description": "bin/agents-skills-link.sh symlinks each authored skill under agents/skills/\u003cname\u003e/ into ~/.agents/skills/\u003cname\u003e (per-skill symlink, user decision), and reports skill dirs present locally but absent from the repo. Idempotent, no deletions of user content, --check mode. Note in agents/README.md that ~/.pi/agent/skills already symlinks to ~/.agents/skills.",
   "type": "task",
   "priority": 1,
-  "status": "in_progress",
+  "status": "closed",
   "assignee": "peterw",
   "parent": "ding-e59f9d48",
   "depends_on": [
     "ding-93cc2dcf"
   ],
   "created_at": "2026-11-27T23:15:40.787486228Z",
-  "updated_at": "2026-11-27T23:19:41.998548431Z",
-  "version": 2,
-  "hash": "d4ac2617e03756d3f07b2e539053c19857e36fe26c028b81197ba9312dd60bf3"
+  "updated_at": "2026-11-27T23:22:41.616688126Z",
+  "closed_at": "2026-11-27T23:22:41.616687976Z",
+  "closed_reason": "Authored-skill linker + validation-before-apply + 7-case test suite",
+  "version": 3,
+  "hash": "1af59f3f811b954191ebc674f0843b4452990a5984527f92f1ea9c37ce275c6c"
 }
