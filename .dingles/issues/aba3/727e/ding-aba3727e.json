@@ -1,0 +1,16 @@
+{
+  "id": "ding-aba3727e",
+  "title": "Optional Pi settings targeted-update helper",
+  "description": "Not a settings manager. A small script (bin/pi-setting-set.sh or similar) that makes one explicit, validated edit to the LIVE ~/.pi/agent/settings.json (key path + value, backup first, atomic write via jq). The user owns settings.json and is not expected to run this; it exists so documented changes can be applied deliberately instead of by hand. Document as such in agents/README.md.",
+  "type": "task",
+  "priority": 3,
+  "status": "open",
+  "parent": "ding-e59f9d48",
+  "depends_on": [
+    "ding-65006b6b"
+  ],
+  "created_at": "2026-11-27T23:15:41.997481291Z",
+  "updated_at": "2026-11-27T23:15:41.997481291Z",
+  "version": 1,
+  "hash": "b1bfe443e1de85e4726586ccf39e79223edd5881099c60e23e9b7349143a0dc8"
+}
