@@ -4,14 +4,16 @@
   "description": "Move the always-loaded global rules into ordered fragments under agents/global/NN-\u003ctopic\u003e.md (safety/network policy, tool usage, git+commit discipline, research/docs, host quirks). Write bin/agents-md-sync.sh which installs and UPDATES each fragment as a marker-delimited chunk in the live file, so hand edits outside the managed chunks survive. Markers: \u003c!-- BEGIN AGENTS-SYNC:\u003cfragment\u003e --\u003e ... \u003c!-- END AGENTS-SYNC:\u003cfragment\u003e --\u003e. Flags: --check (default, diff only), --apply, --prune, --dry-run, --backup. Must be idempotent, POSIX sh, no deps beyond coreutils.",
   "type": "task",
   "priority": 1,
-  "status": "in_progress",
+  "status": "closed",
   "assignee": "peterw",
   "parent": "ding-e59f9d48",
   "depends_on": [
     "ding-93cc2dcf"
   ],
   "created_at": "2026-11-27T23:15:39.042611501Z",
-  "updated_at": "2026-11-27T23:17:25.428685888Z",
-  "version": 2,
-  "hash": "3132b5ad52f51aa0eb9d0d693f1f40bec1112fd4a7512e4d023277983fd3fba7"
+  "updated_at": "2026-11-27T23:18:46.409969175Z",
+  "closed_at": "2026-11-27T23:18:46.409968895Z",
+  "closed_reason": "Fragments + sync script + 8-case test suite; drift/idempotency/hand-edit preservation verified",
+  "version": 3,
+  "hash": "d6a63b3dbc72f34e5537367cfccb2154ed571426da7db09295449472387fb180"
 }
