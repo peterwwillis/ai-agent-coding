@@ -1,0 +1,13 @@
+{
+  "id": "ding-7ac72539",
+  "title": "Cut agents/ back to plain files + two symlink scripts",
+  "description": "User correction: the deliverable is a directory of files for configuring a new git repo, not machine installers. Removed the fragment/chunk sync, npx skill manifest install, install orchestrator, make include, host modules, repo checker and settings helper. Kept agents/AGENTS.md (plain sections), agents/shims.sh and agents/link-skills.sh (symlink + backup only), agents/settings.md (documentation), and the setup-ai-agent-repo skill rewritten without cross-skill references. Reverted mise-agents, mac .tool-versions and bin/Makefile.",
+  "type": "task",
+  "priority": 1,
+  "status": "open",
+  "parent": "ding-e59f9d48",
+  "created_at": "2026-11-28T00:03:07.611594953Z",
+  "updated_at": "2026-11-28T00:03:07.611594953Z",
+  "version": 1,
+  "hash": "bd520100640d7d0601ee8cecd44c752474da61215867c26b62a24c84e20fd6c2"
+}
