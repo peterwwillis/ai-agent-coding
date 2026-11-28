@@ -4,10 +4,12 @@
   "description": "User correction: the deliverable is a directory of files for configuring a new git repo, not machine installers. Removed the fragment/chunk sync, npx skill manifest install, install orchestrator, make include, host modules, repo checker and settings helper. Kept agents/AGENTS.md (plain sections), agents/shims.sh and agents/link-skills.sh (symlink + backup only), agents/settings.md (documentation), and the setup-ai-agent-repo skill rewritten without cross-skill references. Reverted mise-agents, mac .tool-versions and bin/Makefile.",
   "type": "task",
   "priority": 1,
-  "status": "open",
+  "status": "closed",
   "parent": "ding-e59f9d48",
   "created_at": "2026-11-28T00:03:07.611594953Z",
-  "updated_at": "2026-11-28T00:03:07.611594953Z",
-  "version": 1,
-  "hash": "bd520100640d7d0601ee8cecd44c752474da61215867c26b62a24c84e20fd6c2"
+  "updated_at": "2026-11-28T00:03:11.248843588Z",
+  "closed_at": "2026-11-28T00:03:11.248843377Z",
+  "closed_reason": "Provisioning machinery removed; only plain files, two symlink scripts, settings docs and the repo-setup skill remain",
+  "version": 2,
+  "hash": "ba8537833162576ae46dba8ae1e26f6414ce34602195e4d903e791aa280746e1"
 }
