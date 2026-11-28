@@ -4,7 +4,7 @@
   "description": "Eight skills exist only in ~/.agents/skills with no upstream and no copy in git: agent-browser, alltrails-trail-data, bot-protected-fetching, browser-use-xvfb, build-test-release, generate-code-docs, offline-web-snapshots, research-docs-workflow. A machine rebuilt from this repo would lose them.\n\nMove each into agents/skills/\u003cname\u003e/ (git history: preserve the ~/.agents commit trail by noting the source commit), then replace the local dir with the per-skill symlink via bin/agents-skills-link.sh. Check each SKILL.md frontmatter while moving it, and check whether any contains machine-local paths or secrets that must be parameterised.\n\nDecide per skill: keep as authored (symlinked) vs find a real upstream and move it to manifest.txt — build-test-release and generate-code-docs may be publishable later (see ding-aa1db744).",
   "type": "task",
   "priority": 1,
-  "status": "open",
+  "status": "closed",
   "parent": "ding-e59f9d48",
   "depends_on": [
     "ding-045556f7"
@@ -18,7 +18,9 @@
     }
   ],
   "created_at": "2026-11-27T23:22:37.568896079Z",
-  "updated_at": "2026-11-27T23:32:52.703366508Z",
-  "version": 2,
-  "hash": "3bcf768f7a9f843141d23678c74236642015b5d3c331d8ecb4973cd7deaee594"
+  "updated_at": "2026-11-28T01:47:04.497255039Z",
+  "closed_at": "2026-11-28T01:47:04.497254738Z",
+  "closed_reason": "Eight local skills copied byte-identically (diff -r clean) into agents/skills; upstream set documented with grouped recommendations in third-party.md",
+  "version": 3,
+  "hash": "74b30aa1b29b6c9ca6fc3381fc76b4d63b64ed31a4b3b552b073e146fa4e636a"
 }
