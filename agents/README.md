@@ -10,7 +10,8 @@ or changes anything except symlinks in your home directory.
 | `shims.sh` | Symlink each agent's global instruction file at `~/.agents/AGENTS.md`. Moves existing files aside as `.bak-<timestamp>`. |
 | `link-skills.sh` | Symlink each `skills/<name>/` into `~/.agents/skills/<name>`. |
 | `settings.md` | Which settings file each agent has, and the keys worth changing. Documentation only. |
-| `skills/setup-ai-agent-repo/` | The skill for setting up a new repo: `SKILL.md`, reusable `sections/`, copyable `templates/`. |
+| `skills/` | Authored skills (including `setup-ai-agent-repo/`: `SKILL.md`, reusable `sections/`, copyable `templates/`). See [skills/README.md](skills/README.md). |
+| `skills/third-party.md` | The 65 installed upstream skills, grouped by job, with what to use for what. |
 
 New machine:
 
