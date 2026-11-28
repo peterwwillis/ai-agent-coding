@@ -1,8 +1,0 @@
-# agent	instruction_file	skills_dir	verified_from
-# Instruction file: the global/user-level file the agent loads in every session.
-# skills_dir: "-" means the agent's skills location has not been verified here;
-# npx skills decides placement for installed skills and is the authority.
-pi	$HOME/.pi/agent/AGENTS.md	$HOME/.pi/agent/skills	pi docs/configuration.md#context-files
-claude	$HOME/.claude/CLAUDE.md	$HOME/.claude/skills	code.claude.com/docs/en/claude-directory
-opencode	$HOME/.config/opencode/AGENTS.md	-	opencode.ai/docs/instructions
-gemini	$HOME/.gemini/GEMINI.md	-	google-gemini.github.io/gemini-cli/docs/cli/gemini-md.html

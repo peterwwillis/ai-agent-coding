@@ -11,6 +11,6 @@ One command means "green":
 - If it fails and auto-fixes files, re-run it until it passes cleanly.
 - Fix the cause, not the check: do not add ignores, skip tests, delete
   assertions or loosen thresholds to reach green. If the bar itself is wrong,
-  change it deliberately in [CONSTRAINTS.md](CONSTRAINTS.md) and say why.
+  change it deliberately and say why in the commit.
 - Changes to shared surfaces (public API, schema, CLI flags, config) carry
   their tests, docs and migration notes in the same commit.
