@@ -1,33 +1,47 @@
 services:
 
   devbox:
+    # ONE container, two web faces: ttyd on 7681 (browser terminal) and the
+    # LinuxServer Selkies desktop on 3000. They share this filesystem, so the
+    # shell sees the same $HOME, workspace and toolchains as the desktop.
     image: devbox:latest
     container_name: devbox
     build:
       context: ../../
       dockerfile: svcs/devbox/Dockerfile.devbox
-      args:
-        - "USER=${USER:-devbox}"
-        - "UID=${UID:-1001}"
-        - "GID=${GID:-1001}"
     volumes:
       - ~/git:/workspace/git:ro
       - ~/aia1:/workspace/aia1
+      # LinuxServer home: desktop session state, dotfiles, user toolchain
+      # config. Anything outside /config is lost on image update.
+      - devbox_config:/config
       - devbox_ssh_host_keys:/var/lib/ssh-host-keys
     working_dir: /workspace
     tty: true
     stdin_open: true
-    ports:
-      - "${SSH_HOST_PORT:-2222}:22"
+    # Publishes belong to whoever serves the container. The VPS role publishes
+    # both faces on loopback from its service catalog (host 17681 -> 7681 for
+    # the terminal, 16080 -> 3000 for the desktop) behind Caddy + the formauth
+    # gate; nothing is published here.
+    # ports:
+    #   - "7681:7681"   # ttyd, browser terminal
+    #   - "3000:3000"   # Selkies, browser desktop
     environment:
       # Playwright Test will connect to the remote browser server
       - PW_TEST_CONNECT_WS_ENDPOINT=ws://playwright:3000/
+      # LinuxServer session user. The desktop and the ttyd shell both run as
+      # this uid/gid, and /config is chowned to it on start.
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-Etc/UTC}
+      # sshd is wired but OFF (see custom-services.d/sshd). Empty = no listener.
       - START_SSHD=${START_SSHD:-}
       - SSH_PUBLIC_KEY=${SSH_PUBLIC_KEY:-}
     networks:
       - ai-agent-lab
 
 volumes:
+  devbox_config:
   devbox_ssh_host_keys:
 
 networks:
