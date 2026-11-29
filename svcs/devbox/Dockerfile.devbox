@@ -1,13 +1,30 @@
 # Dockerfile.devbox
-# AI coding devbox image: Ubuntu + toolchains + common CLIs
-# Playwright browsers and Android emulator are provided as separate services
+# AI coding devbox image: ONE container that is both a browser terminal (ttyd
+# on 7681) and a browser desktop (LinuxServer Selkies/LXQt on 3000), so the
+# shell in the browser sees the same $HOME, /workspace and toolchains as the
+# desktop. Playwright browsers and the Android emulator stay separate services.
+#
+# Base: lscr.io/linuxserver/webtop:ubuntu-lxqt. Its /init (s6-overlay v3) is
+# PID 1 and supervises the desktop, so this image has no entrypoint of its own:
+# ttyd and the optional sshd are added as s6 services under /custom-services.d.
+# LinuxServer semantics apply: everything outside /config is lost on image
+# update. VPS-side wiring (catalog, publishes, memory) lives in the VPS repo;
+# see its ticket ding-e6bf9159.
 
-FROM ubuntu:24.04
+FROM lscr.io/linuxserver/webtop:ubuntu-lxqt
 
 ENV DEBIAN_FRONTEND=noninteractive \
     TZ=Etc/UTC
 
 # ---- Base dev tools (C/C++/build), networking, convenience ----
+# Carried over from the ubuntu:24.04 devbox image, minus what only made sense
+# there:
+#   docker.io, docker-compose  no docker socket is mounted, so the CLI is dead
+#                              weight and an argument for mounting one later
+#   openssh-server             sshd is off; enabling it is a deliberate change
+#                              that installs the package with it
+#   gosu                       s6 drops privileges per service, no wrapper
+# plus ttyd, which this Ubuntu base packages (1.7.7) - no vendored binary.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         bash-completion \
@@ -18,8 +35,6 @@ RUN apt-get update && \
         coreutils \
         cmake \
         dnsutils \
-        docker.io \
-        docker-compose \
         direnv \
         eza \
         findutils \
@@ -27,21 +42,19 @@ RUN apt-get update && \
         fzf \
         git \
         git-lfs \
-         gdb \
-         gnupg \
-         gosu \
-         iputils-ping \
-         jq \
-         less \
-         lsb-release \
-         lldb \
-         man-db \
-         manpages-posix \
-         nano \
-         net-tools \
-         ninja-build \
-         openssh-client \
-         openssh-server \
+        gdb \
+        gnupg \
+        iputils-ping \
+        jq \
+        less \
+        lsb-release \
+        lldb \
+        man-db \
+        manpages-posix \
+        nano \
+        net-tools \
+        ninja-build \
+        openssh-client \
         psmisc \
         pkg-config \
         python3 \
@@ -54,6 +67,7 @@ RUN apt-get update && \
         sudo \
         tmux \
         tree \
+        ttyd \
         unzip \
         vim \
         wget \
@@ -61,7 +75,7 @@ RUN apt-get update && \
         yq \
         zip \
         zstd \
-  && yes | unminimize \
+  && if command -v unminimize >/dev/null 2>&1 ; then yes | unminimize ; fi \
   && rm -rf /var/lib/apt/lists/*
 
 RUN install -dm 755 /etc/apt/keyrings \
@@ -85,6 +99,14 @@ WORKDIR /src/ai-agent-coding
 
 ENV MISE_SYSTEM_DATA_DIR="/usr/local/share/mise"
 
+# Global mise config, NOT a user home: /config is the desktop user's home AND a
+# volume at runtime, so anything written there during the build is masked by
+# the mount. Pinning globally is also what makes one toolchain visible to the
+# desktop's `abc` and to the ttyd shell, which is the point of the merge.
+ENV MISE_GLOBAL_CONFIG_FILE="/etc/mise/config.toml"
+
+RUN mkdir -p /etc/mise
+
 # Removing  /var/lib/apt/lists/* makes almost no difference in next step
 RUN set -x ; \
     ls -lahR ; \
@@ -107,36 +129,32 @@ ENV PATH="/usr/local/share/mise/shims:${PATH}"
 # ---- Playwright browser path (browsers provided via pw service) ----
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
-ARG USER=devbox
-ARG UID=1001
-ARG GID=1001
-
-RUN groupadd -g ${GID} ${USER} || true \
-    && useradd -l -u ${UID} -g ${GID} -m ${USER} \
-    && mkdir -p /var/run/sshd
-
-RUN printf "%s\t%s\n" "${USER}" "ALL=(ALL:ALL) ALL" >> /etc/sudoers
-
-WORKDIR /home/${USER}
-
-# Set default password
-RUN echo "${USER}:$(echo "JDYkTjlZNTZycXcyeEVnMnBtbSROeUVOcDFud016TnIyWE92TzRoQ2dlMlg4bXA0cno1enZwTU8zMkFDR2hjVnFCdlBaNFZKZ3RUbTlmRFRzRmw4NU5od1ZlbGhPWG1XSzguNWlscnNFLw==" | base64 -d)" | chpasswd -e
-
-USER ${USER}
-
-# Load mise in bashrc ( non-login interactive shell; .profile should load .bashrc )
-RUN printf "\n# Activate mise\n%s\n" 'eval "$(mise activate bash)"' >> ~/.bashrc
-
-# Declare versions or mise will not run the system ones
+# Declare versions or mise will not run the system ones. Written to
+# MISE_GLOBAL_CONFIG_FILE (see above), not to a user home.
 RUN mise list -i | grep -F "(system)" | awk '{print $1, $2}' \
     | while read -r pkg vers ; do mise use -g "$pkg@$vers" ; done
 
-USER root
+# Activate mise for interactive shells: /etc/profile.d covers login shells
+# (ttyd runs `bash -l`), /etc/bash.bashrc the terminals opened in the desktop
+# session. Deliberately not ~/.bashrc - that would live in the /config volume.
+RUN printf '%s\n' 'eval "$(mise activate bash)"' > /etc/profile.d/mise-activate.sh \
+  && chmod 0644 /etc/profile.d/mise-activate.sh \
+  && printf '\n# Activate mise\n. /etc/profile.d/mise-activate.sh\n' >> /etc/bash.bashrc
 
-ENV DEVBOX_USER=${USER}
+# ---- s6 services: browser terminal + optional sshd ----
+# /custom-services.d and /custom-cont-init.d are LinuxServer/s6-overlay hooks:
+# each root-owned executable in the former becomes a supervised longrun, the
+# latter runs once as root before services start. Files must be in the image
+# (root-owned, not world-writable) or the baseimage's tamper check refuses them.
+COPY svcs/devbox/custom-cont-init.d/50-ssh-host-keys /custom-cont-init.d/50-ssh-host-keys
+COPY svcs/devbox/custom-services.d/ttyd /custom-services.d/ttyd
+COPY svcs/devbox/custom-services.d/sshd /custom-services.d/sshd
+RUN chmod 0755 /custom-cont-init.d/50-ssh-host-keys \
+               /custom-services.d/ttyd \
+               /custom-services.d/sshd \
+  && chown root:root /custom-cont-init.d/50-ssh-host-keys \
+                    /custom-services.d/ttyd \
+                    /custom-services.d/sshd
 
-COPY svcs/devbox/devbox-entrypoint.sh /usr/local/bin/devbox-entrypoint.sh
-RUN chmod +x /usr/local/bin/devbox-entrypoint.sh
-
-ENTRYPOINT ["/usr/local/bin/devbox-entrypoint.sh"]
-CMD ["/bin/bash"]
+# Shells start where the desktop's $HOME is.
+WORKDIR /config

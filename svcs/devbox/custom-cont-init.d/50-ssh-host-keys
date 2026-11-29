@@ -1,0 +1,25 @@
+#!/bin/sh
+# Generate or restore the container's SSH host keys.
+#
+# LinuxServer /custom-cont-init.d runs this once per container start, as root,
+# before any service. Kept although sshd is off by default: enabling sshd later
+# must not churn host keys on every container recreate, and this was the only
+# part of the retired devbox-entrypoint.sh that ever actually executed.
+#
+# The volume is excluded from restic backups (VPS repo, roles/backup) because
+# the container can always regenerate these.
+set -eu
+
+HOST_KEYS_DIR=/var/lib/ssh-host-keys
+
+mkdir -p "$HOST_KEYS_DIR"
+
+if [ -z "$(ls -A "$HOST_KEYS_DIR" 2>/dev/null)" ]; then
+    ssh-keygen -A
+    cp -a /etc/ssh/ssh_host_* "$HOST_KEYS_DIR/"
+else
+    cp -a "$HOST_KEYS_DIR"/ssh_host_* /etc/ssh/
+fi
+
+chmod 600 /etc/ssh/ssh_host_*_key 2>/dev/null || true
+chmod 644 /etc/ssh/ssh_host_*_key.pub 2>/dev/null || true

@@ -1,0 +1,15 @@
+#!/bin/sh
+# s6 longrun: ttyd, the browser terminal, inside the SAME container as the
+# desktop - that is the whole point of the merge, so the shell in the browser
+# sees the desktop's $HOME, /workspace and mise toolchains.
+#
+# `abc` is the LinuxServer session user (uid/gid from PUID/PGID) that the
+# Selkies desktop runs as; s6 starts as root, so the drop is explicit.
+# -W lets the browser type into the terminal. There is deliberately no
+# `-c user:pass`: the formauth gateway in front of the public hostname is the
+# only login (owner decision, VPS ding-e6bf9159), and `abc` is passwordless
+# sudo inside the container either way, so app-level basic auth would only add
+# a popup that password managers cannot fill.
+set -eu
+
+exec s6-setuidgid abc ttyd -p 7681 -W bash -l

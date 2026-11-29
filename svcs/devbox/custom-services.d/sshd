@@ -1,0 +1,44 @@
+#!/bin/sh
+# s6 longrun: devbox's OPTIONAL sshd, self-gated on START_SSHD=1.
+#
+# Off by default, and no port is published for it: the container is reached
+# through the browser terminal (ttyd) and the Selkies desktop, not ssh. Turning
+# it on is a deliberate change that also installs openssh-server into the image
+# and provisions a real key in SSH_PUBLIC_KEY - the VPS repo records why a
+# half-provisioned key lookup is a trap (ding-4ae341af).
+#
+# Why `sleep infinity` instead of exiting when the feature is off: s6 restarts
+# a longrun whenever its script exits, so `exit 0` would be a one-second
+# restart loop that fills the container log. An idle unit keeps the service
+# graph quiet and listens on nothing.
+set -eu
+
+if [ "${START_SSHD:-}" != "1" ]; then
+    echo "devbox: START_SSHD is not 1 - sshd stays off (unit idle, no listener)"
+    exec sleep infinity
+fi
+
+if [ ! -x /usr/sbin/sshd ]; then
+    echo "devbox: START_SSHD=1 but openssh-server is not installed in this image - nothing is listening. Add it to Dockerfile.devbox before enabling sshd." >&2
+    exec sleep infinity
+fi
+
+mkdir -p /var/run/sshd
+
+# Explicit config: no empty passwords, password auth enabled, pubkey auth enabled
+cat > /etc/ssh/sshd_config.d/10-devbox.conf <<'EOF'
+PermitEmptyPasswords no
+PasswordAuthentication yes
+PubkeyAuthentication yes
+EOF
+
+if [ -n "${SSH_PUBLIC_KEY:-}" ]; then
+    install -d -m 700 -o abc -g abc /config/.ssh
+    printf '%s\n' "$SSH_PUBLIC_KEY" > /config/.ssh/authorized_keys
+    chmod 600 /config/.ssh/authorized_keys
+    chown abc:abc /config/.ssh/authorized_keys
+fi
+
+# -D: stay in the foreground (a daemonising sshd would exit and be restarted by
+# s6 in a loop); -e: log to stderr, which is where s6 collects it.
+exec /usr/sbin/sshd -D -e
