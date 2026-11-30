@@ -128,9 +128,9 @@ RUN set -eux \
         MISE_STATE_DIR=/tmp/mise/state \
         MISE_TRUSTED_CONFIG_PATHS=/usr/share \
         MISE_INSTALL_ARGS="--system --cd /usr/local/share" \
-    ; make -C env/local/linux/thinkpad/user/dolt install ; \
-    ; make -C env/local/linux/thinkpad/user/mise-misc-tools install ; \
-    ; make -C env/local/linux/thinkpad/user/mise-agents install ; \
+    ; make -C env/local/linux/thinkpad/user/dolt install \
+    ; make -C env/local/linux/thinkpad/user/mise-misc-tools install \
+    ; make -C env/local/linux/thinkpad/user/mise-agents install \
     ; env \
         MISE_DATA_DIR="/usr/local/share/mise" \
         mise reshim \
