@@ -147,12 +147,18 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 # Declare versions or mise will not run the system ones. Written to
 # MISE_GLOBAL_CONFIG_FILE (see above), not to a user home.
+# This RUN does not set MISE_CACHE_DIR, so mise puts its path/lockfile cache in
+# $HOME/.cache - and $HOME is /config, which is a volume, so anything left there
+# is root-owned residue that gets copied into the user's fresh volume and then
+# refused to abc (`failed to write cache file: /config/.cache/mise/...`). It is
+# also useless at runtime. Remove it in this layer, not a later one.
 RUN mise list -i \
     | grep -F "(system)" \
     | awk '{print $1, $2}' \
     | while read -r pkg vers ; do \
         mise use -g "$pkg@$vers" \
-      ; done
+      ; done \
+  ; rm -rf /config/.cache /config/.local
 
 # Activate mise for interactive shells: /etc/profile.d covers login shells
 # (ttyd runs `bash -l`), /etc/bash.bashrc the terminals opened in the desktop
