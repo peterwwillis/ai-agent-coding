@@ -25,13 +25,13 @@ ENV DEBIAN_FRONTEND=noninteractive \
 #                              that installs the package with it
 #   gosu                       s6 drops privileges per service, no wrapper
 # plus ttyd, which this Ubuntu base packages (1.7.7) - no vendored binary.
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
+RUN set -eu \
+    ; apt-get update \
+    ; apt-get install -y --no-install-recommends \
         bash-completion \
         build-essential \
         ca-certificates \
         curl \
-        clang \
         coreutils \
         cmake \
         dnsutils \
@@ -42,13 +42,11 @@ RUN apt-get update && \
         fzf \
         git \
         git-lfs \
-        gdb \
         gnupg \
         iputils-ping \
         jq \
         less \
         lsb-release \
-        lldb \
         man-db \
         manpages-posix \
         nano \
@@ -75,18 +73,15 @@ RUN apt-get update && \
         yq \
         zip \
         zstd \
-  && if command -v unminimize >/dev/null 2>&1 ; then yes | unminimize ; fi \
-  && rm -rf /var/lib/apt/lists/*
-
-RUN install -dm 755 /etc/apt/keyrings \
-  && curl -fSs https://mise.jdx.dev/gpg-key.pub | tee /etc/apt/keyrings/mise-archive-keyring.asc >/dev/null \
-  && echo "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.asc] https://mise.jdx.dev/deb stable main" \
+  ; install -dm 755 /etc/apt/keyrings \
+  ; curl -fSs https://mise.jdx.dev/gpg-key.pub | tee /etc/apt/keyrings/mise-archive-keyring.asc >/dev/null \
+  ; echo "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.asc] https://mise.jdx.dev/deb stable main" \
       | tee /etc/apt/sources.list.d/mise.list >/dev/null \
-  && apt-get update \
-  && apt-get install -y --no-install-recommends mise \
-  && rm -rf /var/lib/apt/lists/*
+  ; apt-get update \
+  ; apt-get install -y --no-install-recommends mise \
+  ; mkdir -p /tmp/mise /var/cache/mise/{cache,data} \
+  ; rm -rf /var/lib/apt/lists/*
 
-RUN mkdir -p /tmp/mise /var/cache/mise/{cache,data}
 
 # Copy files from ai-agent-coding repo so we can install software with it
 COPY bin /src/ai-agent-coding/bin
@@ -109,29 +104,41 @@ ENV MISE_SYSTEM_DATA_DIR="/usr/local/share/mise"
 # desktop's `abc` and to the ttyd shell, which is the point of the merge.
 ENV MISE_GLOBAL_CONFIG_FILE="/etc/mise/config.toml"
 
-RUN mkdir -p /etc/mise
-
-# Tools the IMAGE needs. Deliberately not `make -C env/local/linux install`:
-# that is the laptop's provisioner and would install colima, llama-swap,
-# waydroid, remmina and simpleproxy into a container. `set -e` because a
-# toolchain that fails to install must fail the build instead of shipping
-# silently (mise-agents was skipped that way for a whole image generation).
-# Paths are spelled out, not looped: `$$mod` is not an escape here, the shell
-# sees it and expands `$$` to its own PID.
-RUN set -eux ; \
-    export \
+# Tools the IMAGE needs. The module set is composed in env/container/devbox/:
+# a directory of symlinks to the host modules this container actually runs,
+# walked by the generic passthrough Makefile - so adding or dropping a tool is
+# a change in that tree, not in this Dockerfile. Deliberately not
+# `make -C env/local/linux install`: that is the laptop's provisioner and would
+# apt-install qemu-system via colima, weston/sway/scrcpy via waydroid, and then
+# fail on `systemctl`, which has no systemd to talk to here.
+# `set -e` because a toolchain that fails to install must fail the build
+# instead of shipping silently (mise-agents was skipped that way for a whole
+# image generation).
+#
+# The mise download cache (1.3GB of npm/aube store, 371MB of downloads) is pure
+# build residue: it is hardlinked into the installed trees, so dropping it frees
+# only the ~0.6GB that exists in the cache alone.
+ARG MISE_AGENTS
+RUN set -eux \
+    ; mkdir -p /etc/mise \
+    ; test -n "$MISE_AGENTS" || { \
+        echo "ERROR: MISE_AGENTS is empty. The agent toolchain is configured in" >&2 ; \
+        echo "       svcs/devbox/Makefile.inc and passed as --build-arg, so build" >&2 ; \
+        echo "       with 'make -C svcs/devbox docker-build' or pass it in." >&2 ; \
+        exit 1 ; \
+      } \
+    ; export \
         DEBUG=1 \
         MISE_DATA_DIR=/var/cache/mise/data \
         MISE_CACHE_DIR=/var/cache/mise/cache \
         MISE_STATE_DIR=/tmp/mise/state \
         MISE_TRUSTED_CONFIG_PATHS=/usr/share \
-        MISE_INSTALL_ARGS="--system --cd /usr/local/share" ; \
-    make -C env/local/linux/thinkpad/user/dolt install ; \
-    make -C env/local/linux/thinkpad/user/mise-misc-tools install ; \
-    make -C env/local/linux/thinkpad/user/mise-agents install ; \
-    env \
+        MISE_INSTALL_ARGS="--system --cd /usr/local/share" \
+    ; make -C env/container/devbox install MISE_INSTALL_TOOLS="$MISE_AGENTS" \
+    ; env \
         MISE_DATA_DIR="/usr/local/share/mise" \
-        mise reshim
+        mise reshim \
+    ; rm -rf /var/cache/mise /var/lib/apt/lists/*
 
 ENV PATH="/usr/local/share/mise/shims:${PATH}"
 
@@ -140,8 +147,18 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 # Declare versions or mise will not run the system ones. Written to
 # MISE_GLOBAL_CONFIG_FILE (see above), not to a user home.
-RUN mise list -i | grep -F "(system)" | awk '{print $1, $2}' \
-    | while read -r pkg vers ; do mise use -g "$pkg@$vers" ; done
+# This RUN does not set MISE_CACHE_DIR, so mise puts its path/lockfile cache in
+# $HOME/.cache - and $HOME is /config, which is a volume, so anything left there
+# is root-owned residue that gets copied into the user's fresh volume and then
+# refused to abc (`failed to write cache file: /config/.cache/mise/...`). It is
+# also useless at runtime. Remove it in this layer, not a later one.
+RUN mise list -i \
+    | grep -F "(system)" \
+    | awk '{print $1, $2}' \
+    | while read -r pkg vers ; do \
+        mise use -g "$pkg@$vers" \
+      ; done \
+  ; rm -rf /config/.cache /config/.local
 
 # Activate mise for interactive shells: /etc/profile.d covers login shells
 # (ttyd runs `bash -l`), /etc/bash.bashrc the terminals opened in the desktop
@@ -149,6 +166,14 @@ RUN mise list -i | grep -F "(system)" | awk '{print $1, $2}' \
 RUN printf '%s\n' 'eval "$(mise activate bash)"' > /etc/profile.d/mise-activate.sh \
   && chmod 0644 /etc/profile.d/mise-activate.sh \
   && printf '\n# Activate mise\n. /etc/profile.d/mise-activate.sh\n' >> /etc/bash.bashrc
+
+# /config is a VOLUME and the home of `abc`. With /init (the webtop target) the
+# LinuxServer init chowns it, but the shell target skips /init entirely, and a
+# fresh volume inherits whatever the image had - root-owned, so `docker run
+# -u abc:abc devbox:shell` cannot write its own home and every mise call warns.
+# Ship it owned by abc: the webtop init re-owns it anyway after renumbering abc
+# to PUID, and lsiown is a no-op when it already matches.
+RUN chown abc:abc /config
 
 # ---- s6 services: browser terminal + optional sshd ----
 # /custom-services.d and /custom-cont-init.d are LinuxServer/s6-overlay hooks:
@@ -177,4 +202,5 @@ FROM devbox AS webtop
 # `docker run --rm -it devbox:shell`. Entrypoint rather than CMD so extra args
 # append: `docker run --rm devbox:shell -c 'mise ls'` -> bash -l -c 'mise ls'.
 FROM devbox AS shell
+USER abc
 ENTRYPOINT ["bash", "-l"]
