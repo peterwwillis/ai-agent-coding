@@ -202,4 +202,5 @@ FROM devbox AS webtop
 # `docker run --rm -it devbox:shell`. Entrypoint rather than CMD so extra args
 # append: `docker run --rm devbox:shell -c 'mise ls'` -> bash -l -c 'mise ls'.
 FROM devbox AS shell
+USER abc
 ENTRYPOINT ["bash", "-l"]
