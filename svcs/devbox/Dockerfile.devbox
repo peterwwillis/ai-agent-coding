@@ -108,19 +108,19 @@ ENV MISE_SYSTEM_DATA_DIR="/usr/local/share/mise"
 # desktop's `abc` and to the ttyd shell, which is the point of the merge.
 ENV MISE_GLOBAL_CONFIG_FILE="/etc/mise/config.toml"
 
-# Tools the IMAGE needs. Deliberately not `make -C env/local/linux install`:
-# that is the laptop's provisioner and would install colima, llama-swap,
-# waydroid, remmina and simpleproxy into a container. `set -e` because a
-# toolchain that fails to install must fail the build instead of shipping
-# silently (mise-agents was skipped that way for a whole image generation).
-# Paths are spelled out, not looped: `$$mod` is not an escape here, the shell
-# sees it and expands `$$` to its own PID.
+# Tools the IMAGE needs. The module set is composed in env/container/devbox/:
+# a directory of symlinks to the host modules this container actually runs,
+# walked by the generic passthrough Makefile - so adding or dropping a tool is
+# a change in that tree, not in this Dockerfile. Deliberately not
+# `make -C env/local/linux install`: that is the laptop's provisioner and would
+# apt-install qemu-system via colima, weston/sway/scrcpy via waydroid, and then
+# fail on `systemctl`, which has no systemd to talk to here.
+# `set -e` because a toolchain that fails to install must fail the build
+# instead of shipping silently (mise-agents was skipped that way for a whole
+# image generation).
 #
-# Removing  /var/lib/apt/lists/* makes almost no difference in next step
 RUN set -eux \
     ; mkdir -p /etc/mise \
-    ; ls -lahR \
-    ; pwd \
     ; export \
         DEBUG=1 \
         MISE_DATA_DIR=/var/cache/mise/data \
@@ -128,9 +128,7 @@ RUN set -eux \
         MISE_STATE_DIR=/tmp/mise/state \
         MISE_TRUSTED_CONFIG_PATHS=/usr/share \
         MISE_INSTALL_ARGS="--system --cd /usr/local/share" \
-    ; make -C env/local/linux/thinkpad/user/dolt install \
-    ; make -C env/local/linux/thinkpad/user/mise-misc-tools install \
-    ; make -C env/local/linux/thinkpad/user/mise-agents install \
+    ; make -C env/container/devbox install \
     ; env \
         MISE_DATA_DIR="/usr/local/share/mise" \
         mise reshim \
