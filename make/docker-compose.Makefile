@@ -64,6 +64,7 @@ help:
 	@echo "    build				Runs 'docker compose build"
 	@echo "    update				Checks compose file for image, pulls it"
 	@echo "    docker-build			Runs 'docker build"
+	@echo "					(DOCKER_BUILD_TARGETS: $(DOCKER_BUILD_TARGETS))"
 
 dc-prereq:
 	@if ! docker compose 2>/dev/null 1>/dev/null ; then \
@@ -126,16 +127,34 @@ update:
 build: dc-prereq
 	docker $(DOCKER_ARGS) compose $(DOCKER_COMPOSE_ARGS) build --progress plain $(DOCKER_COMPOSE_BUILD_ARGS)
 
+# Multi-image services list their Dockerfile targets in Makefile.inc as
+# "target:tag" pairs, e.g. DOCKER_BUILD_TARGETS = webtop:latest shell:shell
+# Empty (the default) keeps the single-image build below.
 docker-build:
 	export USER="$$(id -un)" ; \
 	export UID="$$(id -u)" ; \
 	export GID="$$(id -g)" ; \
-	docker $(DOCKER_ARGS) build \
-		--progress=plain \
-		-f $(DOCKERFILE) \
-		--build-arg USER="$$USER" \
-		--build-arg UID="$$UID" \
-		--build-arg GID="$$GID" \
-		-t $(DOCKER_CONTAINER_NAME):$(DOCKER_CONTAINER_TAG) \
-		$${DOCKER_BUILD_CONTEXT:-.} \
-		$(DOCKER_BUILD_ARGS)
+	if [ -n "$(DOCKER_BUILD_TARGETS)" ] ; then \
+		for spec in $(DOCKER_BUILD_TARGETS) ; do \
+			docker $(DOCKER_ARGS) build \
+				--progress=plain \
+				-f $(DOCKERFILE) \
+				--build-arg USER="$$USER" \
+				--build-arg UID="$$UID" \
+				--build-arg GID="$$GID" \
+				--target "$${spec%%:*}" \
+				-t $(DOCKER_CONTAINER_NAME):"$${spec##*:}" \
+				$${DOCKER_BUILD_CONTEXT:-.} \
+				$(DOCKER_BUILD_ARGS) || exit 1 ; \
+		done ; \
+	else \
+		docker $(DOCKER_ARGS) build \
+			--progress=plain \
+			-f $(DOCKERFILE) \
+			--build-arg USER="$$USER" \
+			--build-arg UID="$$UID" \
+			--build-arg GID="$$GID" \
+			-t $(DOCKER_CONTAINER_NAME):$(DOCKER_CONTAINER_TAG) \
+			$${DOCKER_BUILD_CONTEXT:-.} \
+			$(DOCKER_BUILD_ARGS) ; \
+	fi

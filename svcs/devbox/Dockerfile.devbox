@@ -11,7 +11,7 @@
 # update. VPS-side wiring (catalog, publishes, memory) lives in the VPS repo;
 # see its ticket ding-e6bf9159.
 
-FROM lscr.io/linuxserver/webtop:ubuntu-lxqt
+FROM lscr.io/linuxserver/webtop:ubuntu-lxqt AS devbox
 
 ENV DEBIAN_FRONTEND=noninteractive \
     TZ=Etc/UTC
@@ -158,3 +158,14 @@ RUN chmod 0755 /custom-cont-init.d/50-ssh-host-keys \
 
 # Shells start where the desktop's $HOME is.
 WORKDIR /config
+
+# ---- Build targets -----------------------------------------------------------
+# webtop: the desktop image, exactly as before (base /init, Selkies on 3000/3001,
+# ttyd on 7681).
+FROM devbox AS webtop
+
+# shell: the same toolchain with no s6 and no desktop, for
+# `docker run --rm -it devbox:shell`. Entrypoint rather than CMD so extra args
+# append: `docker run --rm devbox:shell -c 'mise ls'` -> bash -l -c 'mise ls'.
+FROM devbox AS shell
+ENTRYPOINT ["bash", "-l"]
