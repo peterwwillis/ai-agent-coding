@@ -167,6 +167,14 @@ RUN printf '%s\n' 'eval "$(mise activate bash)"' > /etc/profile.d/mise-activate.
   && chmod 0644 /etc/profile.d/mise-activate.sh \
   && printf '\n# Activate mise\n. /etc/profile.d/mise-activate.sh\n' >> /etc/bash.bashrc
 
+# /config is a VOLUME and the home of `abc`. With /init (the webtop target) the
+# LinuxServer init chowns it, but the shell target skips /init entirely, and a
+# fresh volume inherits whatever the image had - root-owned, so `docker run
+# -u abc:abc devbox:shell` cannot write its own home and every mise call warns.
+# Ship it owned by abc: the webtop init re-owns it anyway after renumbering abc
+# to PUID, and lsiown is a no-op when it already matches.
+RUN chown abc:abc /config
+
 # ---- s6 services: browser terminal + optional sshd ----
 # /custom-services.d and /custom-cont-init.d are LinuxServer/s6-overlay hooks:
 # each root-owned executable in the former becomes a supervised longrun, the
