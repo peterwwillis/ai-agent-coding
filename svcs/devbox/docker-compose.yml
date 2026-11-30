@@ -9,6 +9,7 @@ services:
     build:
       context: ../../
       dockerfile: svcs/devbox/Dockerfile.devbox
+      target: webtop
     volumes:
       - ~/git:/workspace/git:ro
       - ~/aia1:/workspace/aia1

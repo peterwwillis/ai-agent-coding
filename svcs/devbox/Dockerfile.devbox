@@ -11,7 +11,7 @@
 # update. VPS-side wiring (catalog, publishes, memory) lives in the VPS repo;
 # see its ticket ding-e6bf9159.
 
-FROM lscr.io/linuxserver/webtop:ubuntu-lxqt
+FROM lscr.io/linuxserver/webtop:ubuntu-lxqt AS devbox
 
 ENV DEBIAN_FRONTEND=noninteractive \
     TZ=Etc/UTC
@@ -92,8 +92,12 @@ RUN mkdir -p /tmp/mise /var/cache/mise/{cache,data}
 COPY bin /src/ai-agent-coding/bin
 COPY env /src/ai-agent-coding/env
 COPY make /src/ai-agent-coding/make
-# copy .git so tools can find GIT_ROOTDIR
-COPY .git /src/ai-agent-coding/.git
+# The host modules find the repo with `git rev-parse --show-toplevel`, so this
+# copy has to *be* a git repo. Copying .git does not achieve that: when the build
+# runs from a git worktree, .git is a one-line "gitdir:" pointer to a path that
+# does not exist in the image, GIT_ROOTDIR evaluates to empty, and
+# $(GIT_ROOTDIR)/bin/x becomes /bin/x - which is how the tool install loop died.
+RUN git init -q /src/ai-agent-coding
 
 WORKDIR /src/ai-agent-coding
 
@@ -107,19 +111,24 @@ ENV MISE_GLOBAL_CONFIG_FILE="/etc/mise/config.toml"
 
 RUN mkdir -p /etc/mise
 
-# Removing  /var/lib/apt/lists/* makes almost no difference in next step
-RUN set -x ; \
-    ls -lahR ; \
-    pwd ; \
+# Tools the IMAGE needs. Deliberately not `make -C env/local/linux install`:
+# that is the laptop's provisioner and would install colima, llama-swap,
+# waydroid, remmina and simpleproxy into a container. `set -e` because a
+# toolchain that fails to install must fail the build instead of shipping
+# silently (mise-agents was skipped that way for a whole image generation).
+# Paths are spelled out, not looped: `$$mod` is not an escape here, the shell
+# sees it and expands `$$` to its own PID.
+RUN set -eux ; \
     export \
         DEBUG=1 \
         MISE_DATA_DIR=/var/cache/mise/data \
         MISE_CACHE_DIR=/var/cache/mise/cache \
         MISE_STATE_DIR=/tmp/mise/state \
-        MISE_TRUSTED_CONFIG_PATHS=/usr/share ; \
-    env \
-        MISE_INSTALL_ARGS="--system --cd /usr/local/share" \
-        make -C env/local/linux install ; \
+        MISE_TRUSTED_CONFIG_PATHS=/usr/share \
+        MISE_INSTALL_ARGS="--system --cd /usr/local/share" ; \
+    make -C env/local/linux/thinkpad/user/dolt install ; \
+    make -C env/local/linux/thinkpad/user/mise-misc-tools install ; \
+    make -C env/local/linux/thinkpad/user/mise-agents install ; \
     env \
         MISE_DATA_DIR="/usr/local/share/mise" \
         mise reshim
@@ -158,3 +167,14 @@ RUN chmod 0755 /custom-cont-init.d/50-ssh-host-keys \
 
 # Shells start where the desktop's $HOME is.
 WORKDIR /config
+
+# ---- Build targets -----------------------------------------------------------
+# webtop: the desktop image, exactly as before (base /init, Selkies on 3000/3001,
+# ttyd on 7681).
+FROM devbox AS webtop
+
+# shell: the same toolchain with no s6 and no desktop, for
+# `docker run --rm -it devbox:shell`. Entrypoint rather than CMD so extra args
+# append: `docker run --rm devbox:shell -c 'mise ls'` -> bash -l -c 'mise ls'.
+FROM devbox AS shell
+ENTRYPOINT ["bash", "-l"]
