@@ -76,7 +76,6 @@ RUN set -eu \
         yq \
         zip \
         zstd \
-  ; if command -v unminimize >/dev/null 2>&1 ; then yes | unminimize ; fi \
   ; install -dm 755 /etc/apt/keyrings \
   ; curl -fSs https://mise.jdx.dev/gpg-key.pub | tee /etc/apt/keyrings/mise-archive-keyring.asc >/dev/null \
   ; echo "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.asc] https://mise.jdx.dev/deb stable main" \
@@ -119,6 +118,9 @@ ENV MISE_GLOBAL_CONFIG_FILE="/etc/mise/config.toml"
 # instead of shipping silently (mise-agents was skipped that way for a whole
 # image generation).
 #
+# The mise download cache (1.3GB of npm/aube store, 371MB of downloads) is pure
+# build residue: it is hardlinked into the installed trees, so dropping it frees
+# only the ~0.6GB that exists in the cache alone.
 RUN set -eux \
     ; mkdir -p /etc/mise \
     ; export \
@@ -132,7 +134,7 @@ RUN set -eux \
     ; env \
         MISE_DATA_DIR="/usr/local/share/mise" \
         mise reshim \
-    ; rm -rf /var/lib/apt/lists/*
+    ; rm -rf /var/cache/mise /var/lib/apt/lists/*
 
 ENV PATH="/usr/local/share/mise/shims:${PATH}"
 
