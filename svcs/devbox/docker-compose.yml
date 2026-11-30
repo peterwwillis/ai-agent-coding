@@ -10,6 +10,11 @@ services:
       context: ../../
       dockerfile: svcs/devbox/Dockerfile.devbox
       target: webtop
+      # The agent toolchain comes from svcs/devbox/Makefile.inc as MISE_AGENTS;
+      # `make up` exports it. A bare `docker compose up` fails here on purpose
+      # rather than building an image with no agents in it.
+      args:
+        MISE_AGENTS: "${MISE_AGENTS:?MISE_AGENTS is empty - see svcs/devbox/Makefile.inc}"
     volumes:
       - ~/git:/workspace/git:ro
       - ~/aia1:/workspace/aia1
