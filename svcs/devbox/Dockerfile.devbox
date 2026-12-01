@@ -118,13 +118,23 @@ ENV MISE_GLOBAL_CONFIG_FILE="/etc/mise/config.toml"
 # The mise download cache (1.3GB of npm/aube store, 371MB of downloads) is pure
 # build residue: it is hardlinked into the installed trees, so dropping it frees
 # only the ~0.6GB that exists in the cache alone.
-ARG MISE_AGENTS
+# This default IS the image's agent toolchain: the single authoritative copy of
+# the list. A bare `docker compose build` (what the VPS does) or a plain
+# `docker build` with no build args builds an image with these agents.
+# QUOTED on purpose: BuildKit takes an unquoted ARG default only up to the first
+# space, so `ARG MISE_AGENTS=claude-code pi ...` silently arrives as
+# "claude-code" and drops every other tool. Verified by building a probe.
+# Override per build with, e.g.
+#   make -C svcs/devbox docker-build MISE_AGENTS="claude-code pi dolt"
+# or `MISE_AGENTS='claude-code pi' docker compose build`.
+ARG MISE_AGENTS="claude-code pi node@20 npm:npm@10.8.2 gh jq yq"
 RUN set -eux \
     ; mkdir -p /etc/mise \
     ; test -n "$MISE_AGENTS" || { \
-        echo "ERROR: MISE_AGENTS is empty. The agent toolchain is configured in" >&2 ; \
-        echo "       svcs/devbox/Makefile.inc and passed as --build-arg, so build" >&2 ; \
-        echo "       with 'make -C svcs/devbox docker-build' or pass it in." >&2 ; \
+        echo "ERROR: MISE_AGENTS is empty. The agent toolchain defaults to the" >&2 ; \
+        echo "       ARG MISE_AGENTS in svcs/devbox/Dockerfile.devbox; an empty" >&2 ; \
+        echo "       value was passed explicitly (--build-arg MISE_AGENTS=)." >&2 ; \
+        echo "       Drop the override or give it a non-empty tool list." >&2 ; \
         exit 1 ; \
       } \
     ; export \

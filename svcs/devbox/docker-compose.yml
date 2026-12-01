@@ -10,11 +10,14 @@ services:
       context: ../../
       dockerfile: svcs/devbox/Dockerfile.devbox
       target: webtop
-      # The agent toolchain comes from svcs/devbox/Makefile.inc as MISE_AGENTS;
-      # `make up` exports it. A bare `docker compose up` fails here on purpose
-      # rather than building an image with no agents in it.
+      # The agent toolchain baked into the image is the default of
+      # `ARG MISE_AGENTS` in Dockerfile.devbox - that is where the list lives.
+      # A null value passes the variable through only when it is set in the
+      # environment (or exported by `make`): unset means no --build-arg, so the
+      # Dockerfile default applies. Do not write "${MISE_AGENTS:-}" here: that
+      # passes an empty --build-arg, which overrides the default with "".
       args:
-        MISE_AGENTS: "${MISE_AGENTS:?MISE_AGENTS is empty - see svcs/devbox/Makefile.inc}"
+        MISE_AGENTS:
     volumes:
       - ~/git:/workspace/git:ro
       - ~/aia1:/workspace/aia1
