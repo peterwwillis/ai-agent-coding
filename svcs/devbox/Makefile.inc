@@ -8,20 +8,21 @@ DOCKER_CONTAINER_TAG = latest
 DOCKER_BUILD_CONTEXT = ../../
 DOCKERFILE = Dockerfile.devbox
 
-# Agent toolchain baked into the image, as mise tool specs. THIS is the list:
-# it is handed to the build as --build-arg MISE_AGENTS (and exported to compose),
-# and the Dockerfile fails the build if it arrives empty, so the image cannot
-# ship without its agents. Override per build with, e.g.
+# The image's agent toolchain (mise tool specs) is defined ONCE, as the default
+# of `ARG MISE_AGENTS` in Dockerfile.devbox. Nothing here repeats the list: if
+# this variable is set, it overrides the image default; if it is unset, nothing
+# is passed and the Dockerfile default applies. Both paths matter:
+#   - DOCKER_BUILD_ARGS below feeds the raw `docker build` targets,
+#   - exporting it feeds docker-compose.yml, whose `MISE_AGENTS:` build arg is a
+#     null value that only passes the variable through when it is set.
+# Never export or pass it when empty: an empty --build-arg MISE_AGENTS= would
+# override the Dockerfile default with "" and trip the build's guard.
+# Override per build with, e.g.
 #   make docker-build MISE_AGENTS="claude-code pi dolt"
-MISE_AGENTS ?= claude-code \
-               pi \
-               node@20 \
-               npm:npm@10.8.2 \
-               gh \
-               jq \
-               yq
+ifneq ($(strip $(MISE_AGENTS)),)
 export MISE_AGENTS
 DOCKER_BUILD_ARGS += --build-arg MISE_AGENTS="$(MISE_AGENTS)"
+endif
 
 # Two images from one Dockerfile: the Selkies desktop (also tagged latest, so
 # docker-compose.yml and the VPS catalog are unchanged) and a plain bash shell.
