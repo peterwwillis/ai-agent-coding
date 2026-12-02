@@ -1,265 +1,249 @@
-# RESULT — devbox: Ubuntu's libwebsockets (ttyd segfault fix) + browser shell starts in /workspace
+# RESULT — devbox: browser/ssh services get the container environment
 
-Task: `fix(devbox): pin Ubuntu libwebsockets, start ttyd in /workspace`
-Branch: `feature/ttyd-lws-pin`
-Based on `main` @ `9b2198d`.
+Task: `fix(devbox): run ttyd and sshd through with-contenv`
+Branch: `feature/devbox-shell-env`, based on `main` @ `0cc15fd`.
 
-Two production defects in `svcs/devbox`, both diagnosed on the live VPS container
-by the dispatcher; this change is the repo side of the fix.
+The browser terminal on the VPS gave a shell with almost no environment
+(`HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG` all missing), so `cd ~` landed in
+`/` and git/mise/pip/ssh lost their config and cache directories.
+
+Cause: s6-overlay keeps the container environment in
+`/run/s6/container_environment/`, and a longrun only receives it when its run
+script is started through `with-contenv`. Both custom services started with a
+plain `#!/bin/sh`, so they inherited only the supervision tree's minimal env.
+
+Fix: one shebang change per service, plus `USER`/`LOGNAME`, which are empty
+even in the container env. `HOME` is not hard-coded — it comes from the
+container env, so PUID/PGID and the `/config` volume stay the source of truth.
 
 ## Diff
 
 ```
- svcs/devbox/Dockerfile.devbox                      | 25 +++++++++++++++++++++-
- svcs/devbox/apt/preferences.d/50-libwebsockets-ubuntu.pref | 24 +++++++++++++++++++++
- svcs/devbox/custom-services.d/ttyd                 |  8 +++++++
- 3 files changed, 56 insertions(+), 1 deletion(-)
+ svcs/devbox/custom-services.d/sshd | 10 +++++++++-
+ svcs/devbox/custom-services.d/ttyd | 16 +++++++++++++++-
+ 2 files changed, 24 insertions(+), 2 deletions(-)
 ```
 
-### 1. Bug 1 — apt ttyd segfaults on client disconnect
-
-Mechanism: an **apt preference**, copied into the image, plus an explicit
-install of the two pinned packages in the same layer that installs `ttyd`.
-
-`svcs/devbox/apt/preferences.d/50-libwebsockets-ubuntu.pref` (new):
-
-```
-Package: libwebsockets19t64 libwebsockets-evlib-uv
-Pin: version 4.3.5-3ubuntu1*
-Pin-Priority: 1001
-```
-
-`Pin-Priority: 1001` is the point: it is above every repository (archive/security
-max 990, a PPA 500) *and* above 1000, which is the threshold that allows apt to
-install the pinned version as a **downgrade**. One file therefore covers the
-image build, a future base image that ships the PPA build, and an `apt-get
-upgrade` inside a running container.
-
-`Dockerfile.devbox`:
-
-- `COPY svcs/devbox/apt/preferences.d/50-libwebsockets-ubuntu.pref
-  /etc/apt/preferences.d/50-libwebsockets-ubuntu.pref` — before the install RUN,
-  so the first `apt-get update` in that RUN already resolves against the pin. The
-  file stays in the final image (it is under `/etc`, not the `/config` volume).
-- In that RUN: `apt-get install -y --no-install-recommends --allow-downgrades`,
-  and `libwebsockets-evlib-uv` + `libwebsockets19t64` added to the package list.
-  `--allow-downgrades` is what makes the pin usable if the package is already
-  installed; the explicit names are what make apt act on an installed package
-  rather than just "keep what is there". `ttyd` itself is untouched
-  (1.7.7-4build1, still the distro package — no vendored binary anywhere).
-
-### 2. Bug 2 — browser shell started in the s6 service directory
-
-`custom-services.d/ttyd` now does
-
-```sh
-cd /workspace 2>/dev/null || cd /config
-exec s6-setuidgid abc ttyd -p 7681 -W bash -l
+```diff
+--- i/svcs/devbox/custom-services.d/ttyd
++++ w/svcs/devbox/custom-services.d/ttyd
+@@ -1,4 +1,4 @@
+-#!/bin/sh
++#!/usr/bin/with-contenv sh
+ ...
+ set -eu
+ 
++# USER and LOGNAME are empty even inside the container env; the shell `bash -l`
++# below is a dev shell and tools read them.
++export USER=abc LOGNAME=abc
++
+ cd /workspace 2>/dev/null || cd /config
+ 
+ exec s6-setuidgid abc ttyd -p 7681 -W bash -l
 ```
 
-so `bash -l` inherits `/workspace` (the `working_dir` the compose file already
-sets) instead of `/run/s6-rc:s6-rc-init:<id>/servicedirs/custom-svc-ttyd`.
-`/workspace` only exists because the compose bind mounts create it; if it is
-missing (a bare `docker run`, or the `shell` target) the fallback is `/config`,
-which is always present (VOLUME, `abc`'s home) — `set -e` would otherwise kill
-the service on a plain `cd`.
-
-## `rdepends` check (the downgrade must not touch the desktop)
-
-From the built `devbox:latest` (base + toolchain, i.e. the state that has the PPA
-build installed):
-
-```
-$ apt-cache rdepends --installed libwebsockets19t64
-libwebsockets19t64
-Reverse Depends:
-  libwebsockets-evlib-uv
-$ apt-cache rdepends --installed libwebsockets-evlib-uv
-libwebsockets-evlib-uv
-Reverse Depends:
-  ttyd
+```diff
+--- i/svcs/devbox/custom-services.d/sshd
++++ w/svcs/devbox/custom-services.d/sshd
+@@ -1,4 +1,4 @@
+-#!/bin/sh
++#!/usr/bin/with-contenv sh
+ ...
+ set -eu
+ 
++# Empty even inside the container env; s6-setuidgid does not set them either.
++export USER=abc LOGNAME=abc
++
+ if [ "${START_SSHD:-}" != "1" ]; then
 ```
 
-Cross-checked against `/var/lib/dpkg/status`:
+The `cd /workspace 2>/dev/null || cd /config` line, the `exec s6-setuidgid abc
+ttyd -p 7681 -W bash -l` line, and everything in `sshd` after the gate are
+unchanged. No other file is touched: no Dockerfile, ports, volumes or networks.
+
+## Verification
+
+Full image not built (multi-GB). Probe image: `lscr.io/linuxserver/webtop:ubuntu-lxqt`
+plus the two `COPY` lines and the same `chmod 0755` / `chown root:root` step.
+
+### 1. Syntax
 
 ```
-libwebsockets-evlib-uv: Depends: libwebsockets19t64 (= 4.3.5-3xtradeb1.2604.1), libc6 (>= 2.4), libuv1t64 (>= 1.4.2)
-ttyd: Depends: libwebsockets-evlib-uv, libc6 (>= 2.38), libcap2 (>= 1:2.10), libjson-c5 (>= 0.15), libssl3t64 (>= 3.0.0), libuv1t64 (>= 1.4.2), zlib1g (>= 1:1.2.6)
+$ sh -n svcs/devbox/custom-services.d/ttyd && echo 'ttyd: syntax OK'
+ttyd: syntax OK
+$ sh -n svcs/devbox/custom-services.d/sshd && echo 'sshd: syntax OK'
+sshd: syntax OK
 ```
 
-The dependency chain is exactly `ttyd -> libwebsockets-evlib-uv ->
-libwebsockets19t64` and nothing else. Nothing in the desktop stack (Selkies,
-labwc, LXQt) links libwebsockets, so the pin cannot break X. Note the evlib-uv
-`Depends:` is an **exact-version** dependency, which is why both packages are
-pinned together.
+(The shebang names `sh` explicitly, so the interpreter is still `/bin/sh`; no
+bashisms were added.)
 
-Also worth recording: `lscr.io/linuxserver/webtop:ubuntu-lxqt` does **not** ship
-libwebsockets at all — the PPA build arrives during *our* build, because the
-base's xtradeb source outranks Ubuntu's. So on today's base the pin prevents the
-bad build from ever being selected; it does not have to repair an existing
-install. `--allow-downgrades` is defensive for a base image that already carries
-it.
-
-## Verification actually run
-
-Everything below was run on the laptop (Colima, Docker 29.2.0). **The full
-multi-GB image was NOT built** — see "What was not run".
-
-### A. Reproduce the bug, on the same base, without the pin
-
-Container from the existing `devbox:latest` (base + toolchain, PPA build
-installed), ttyd started as `abc` on a spare port:
+### 2. The container environment is present and populated
 
 ```
-$ s6-setuidgid abc ttyd -p 9000 -W bash -l &
-BASELINE before curl: LISTENING
-token fetched ok
-BASELINE after GET /token close: DEAD
-[... ttyd log tail]
-N:  Listening on port: 9000
-N: __lws_lc_tag:  ++ [wsisrv|0|adopted] (1)
-N: HTTP /token - 127.0.0.1
+$ docker exec withcontenv-probe printenv HOME SHELL LANG
+/config
+/bin/bash
+en_US.UTF-8
+$ docker exec withcontenv-probe printenv USER LOGNAME
+(empty, exit 1)
+$ docker exec withcontenv-probe ls /run/s6/container_environment/
+BWRAP CUPS_SERVER ... HOME HOSTNAME LANG LANGUAGE ... PATH PUID PGID SHELL ... TZ ...
 ```
 
-One plain `GET /token` and the process is gone — the production symptom,
-reproduced on this machine, not just on the VPS.
+### 3. Production path reproduced with a stand-in `ttyd`
 
-### B. Pin resolves the candidate to Ubuntu's build (`--dry-run`)
+Stand-in `/usr/local/bin/ttyd` (the base image has no real ttyd, so this is the
+only one on `PATH`) prints `env | sort`, `pwd` and `id`. The service script is
+run with a minimal, s6-like environment (`env -i PATH=<default path>`), so
+nothing from my `docker exec` shell leaks in.
 
-Same container, pref file written to `/etc/apt/preferences.d/`,
-`apt-get update`:
-
-```
-$ apt-cache policy libwebsockets19t64
-  Installed: 4.3.5-3xtradeb1.2604.1
-  Candidate: 4.3.5-3ubuntu1.1
-     4.3.5-3xtradeb1.2604.1 500 (ppa.launchpadcontent.net/xtradeb/apps)
-     4.3.5-3ubuntu1.1 1001 (archive.ubuntu.com resolute-updates, security)
-     4.3.5-3ubuntu1 1001 (archive.ubuntu.com resolute)
-
-$ apt-get install -y --no-install-recommends --allow-downgrades --dry-run \
-    libwebsockets19t64 libwebsockets-evlib-uv
-The following packages will be DOWNGRADED:
-  libwebsockets-evlib-uv libwebsockets19t64
-0 upgraded, 0 newly installed, 2 downgraded, 0 to remove and 84 not upgraded.
-```
-
-### C. Real install + the crash test on the same image
+Before (HEAD version, `#!/bin/sh`):
 
 ```
-$ apt-get install -y --no-install-recommends --allow-downgrades \
-    libwebsockets19t64 libwebsockets-evlib-uv
-dpkg: warning: downgrading libwebsockets19t64:amd64 (4.3.5-3xtradeb1.2604.1) to (4.3.5-3ubuntu1.1)
-...
-$ dpkg -l | grep libwebsockets
-ii  libwebsockets-evlib-uv:amd64  4.3.5-3ubuntu1.1  amd64  lightweight C websockets library
-ii  libwebsockets19t64:amd64      4.3.5-3ubuntu1.1  amd64  lightweight C websockets library
+$ docker exec withcontenv-probe env -i PATH=$MINPATH /usr/local/bin/before-ttyd
+=== fake ttyd: pwd ===
+/workspace
+=== fake ttyd: id ===
+uid=1000(abc) gid=1000(abc) groups=1000(abc),27(sudo),100(users),990(docker)
+=== fake ttyd: env | sort ===
+OLDPWD=/
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+PWD=/workspace
 ```
 
-ttyd then run on a spare port and hit with `GET /token` **and** a real WebSocket
-(`/tmp/ws_test.py`: `GET /token`, raw upgrade with `Sec-WebSocket-Protocol: tty`,
-hold 6 s, close, re-check the listener):
+That is the reported bug: no `HOME`, no `SHELL`, no `LANG`, no `USER`.
+
+After (this change):
 
 ```
-listener before: up
-token fetched: 13 bytes
-listener after GET /token close: up
-ws handshake: HTTP/1.1 101 Switching Protocols
-ws closed
-listener after ws close: up
-=== still alive? ===
-ttyd process alive
+$ ls -l /custom-services.d/ttyd
+-rwxr-xr-x 1 root root 2037 /custom-services.d/ttyd      # #!/usr/bin/with-contenv sh
+$ docker exec withcontenv-probe env -i PATH=$MINPATH /custom-services.d/ttyd
+=== fake ttyd: pwd ===
+/workspace
+=== fake ttyd: id ===
+uid=1000(abc) gid=1000(abc) groups=1000(abc),27(sudo),100(users),990(docker)
+=== fake ttyd: env | sort ===
+BWRAP=/config/.local/bin/bwrap
+CUPS_SERVER=/config/.XDG/selkies-cups/cups.sock
+CUSTOM_WS_PORT=8082
+DISABLE_DRI3=false
+DISPLAY=:1
+__GL_SYNC_TO_VBLANK=0
+HOME=/config
+HOSTNAME=6ab8cbc79635
+LANG=en_US.UTF-8
+LANGUAGE=en_US.UTF-8
+LD_PRELOAD=/usr/lib/selkies_input_interposer.so:/opt/lib/libudev.so.1.0.0-fake:/usr/lib/selkies_v4l2_interposer.so
+LOGNAME=abc
+LSIO_FIRST_PARTY=true
+NO_FULL=true
+NVIDIA_DRIVER_CAPABILITIES=all
+OLDPWD=/
+PATH=/usr/local/games:/usr/games:/command:/lsiopy/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+PERL5LIB=/usr/local/bin
+PGID=1000
+PIXELFLUX_WAYLAND=true
+PUID=1000
+PULSE_RUNTIME_PATH=/defaults
+PWD=/workspace
+QT_AUTO_SCREEN_SCALE_FACTOR=0
+QT_QPA_PLATFORMTHEME=lxqt
+S6_CMD_WAIT_FOR_SERVICES_MAXTIME=0
+S6_STAGE2_HOOK=/docker-mods
+S6_VERBOSITY=1
+SELKIES_ALLOWED_ORIGINS=*
+SELKIES_COMMAND_ENABLED=true
+SELKIES_ENABLE_BASIC_AUTH=false
+SELKIES_ENABLE_DUAL_MODE=false
+SELKIES_ENCODER=h264enc,h265enc,vp8enc,vp9enc,av1enc,jpeg
+SELKIES_INTERPOSER=/usr/lib/selkies_input_interposer.so
+SELKIES_RATE_CONTROL_MODE=crf,cbr
+SELKIES_UI_SIDEBAR_SHOW_WEBCAM=true
+SELKIES_VIDEO_STREAMING_MODE=false
+SELKIES_WEBCAM_ENABLED=true
+SELKIES_WEBCAM_INTERPOSER=/usr/lib/selkies_v4l2_interposer.so
+SHELL=/bin/bash
+START_DOCKER=true
+TERM=xterm
+TITLE=Ubuntu LXQt
+USER=abc
+VIRTUAL_ENV=/lsiopy
+XDG_CONFIG_DIRS=/etc:/etc/xdg:/usr/share
+XDG_MENU_PREFIX=lxqt-
+XDG_RUNTIME_DIR=/config/.XDG
 ```
 
-### D. The change as a build: probe image of just the changed layer
+`HOME=/config`, `USER=abc`, `LOGNAME=abc`, `SHELL=/bin/bash`,
+`LANG=en_US.UTF-8`, `PWD=/workspace` — every variable from the task brief is
+present, and the process still runs as `abc` (the `exec s6-setuidgid abc`
+line is untouched).
 
-A throwaway Dockerfile (`FROM lscr.io/linuxserver/webtop:ubuntu-lxqt` + the new
-`COPY` + the changed `apt-get install` line, nothing else) built from the repo
-root with the real build context, so the `COPY` path and the package resolution
-were exercised for real:
+### 4. sshd service, same minimal environment
 
-```
-$ docker build -f probe.Dockerfile -t devbox-pin-probe .
-sha256:f251c2dbf883f4379064db01bcf050ad96bdf4a4c4da59b43a6dd83b4d913570
-```
-
-Verification steps 1–3 from the task, inside a container of that image:
+Idle gate (`START_SSHD` not `1`):
 
 ```
-=== 1. dpkg -l | grep libwebsockets ===
-ii  libwebsockets-evlib-uv:amd64  4.3.5-3ubuntu1.1  amd64
-ii  libwebsockets19t64:amd64      4.3.5-3ubuntu1.1  amd64
-=== ttyd ===
-ii  ttyd  1.7.7-4build1  amd64  Share your terminal over the web
-=== 2/3. crash test (GET /token close, then a 6s WebSocket) ===
-listener before: up
-token fetched: 13 bytes
-listener after GET /token close: up
-ws handshake: HTTP/1.1 101 Switching Protocols
-ws closed
-listener after ws close: up
+$ timeout 3 env -i PATH=$MINPATH /custom-services.d/sshd
+devbox: START_SSHD is not 1 - sshd stays off (unit idle, no listener)
+exit=124        # still idling when the timeout fired: correct
 ```
 
-Clean ttyd log on that run — the close path completes instead of taking a
-signal:
+Enabled (`-e START_SSHD=1 -e SSH_PUBLIC_KEY=...`, i.e. as the container env
+sets it), with a stand-in `/usr/sbin/sshd` that dumps its environment:
 
 ```
-N:  Listening on port: 9001
-N: __lws_lc_tag:  ++ [wsisrv|0|adopted] (1)
-N: HTTP /token - 127.0.0.1
-N: __lws_lc_untag:  -- [wsisrv|0|adopted] (0) 367μs
-N: WS   /ws - 127.0.0.1, clients: 1
-N: WS closed from 127.0.0.1, clients: 0
-N: __lws_lc_untag:  -- [wsisrv|1|adopted] (0) 6.000s
+$ env -i PATH=$MINPATH /custom-services.d/sshd
+=== fake ttyd: pwd ===
+/
+=== fake ttyd: env | sort ===
+HOME=/config
+LANG=en_US.UTF-8
+LOGNAME=abc
+PWD=/
+SHELL=/bin/bash
+USER=abc
+$ ls -ld /config/.ssh && ls -l /config/.ssh/authorized_keys && cat /config/.ssh/authorized_keys
+drwx------ 2 abc abc 4096 /config/.ssh
+-rw------- 1 abc abc   22 /config/.ssh/authorized_keys
+ssh-ed25519 AAAAprobe
 ```
 
-### E. Bug 2 — the `cd` behaves in both cases
+The key lands as `abc:abc` in `/config/.ssh` (`abc`'s real home). Before the
+change `HOME` was empty here.
 
-The real `custom-services.d/ttyd` from this branch, run in the probe container
-with a stand-in `ttyd` on `PATH` that prints its cwd and user:
+## Behaviour note (found while verifying)
+
+`with-contenv` **replaces** the environment with `/run/s6/container_environment/`;
+it does not merge the caller's environment into it:
 
 ```
-=== case A: /workspace does NOT exist (compose mounts missing) ===
-/workspace absent
-fake ttyd: cwd=/config user=abc args=-p 7681 -W bash -l
-=== case B: /workspace exists (compose bind mounts -> working_dir) ===
-fake ttyd: cwd=/workspace user=abc args=-p 7681 -W bash -l
+$ env -i FOO=bar PATH=/usr/bin:/bin /usr/bin/with-contenv sh -c 'echo FOO=[$FOO]; echo HOME=[$HOME]'
+FOO=[]
+HOME=[/config]
 ```
 
-`sh -n svcs/devbox/custom-services.d/ttyd` is clean (the script is `#!/bin/sh`).
+So every variable these two services read must be a container env var. It is:
+`START_SSHD` / `SSH_PUBLIC_KEY` come from the compose `environment:` block, and
+they do reach the script (proved in §4). This is a property of the fix to keep
+in mind when adding new knobs — export them to the container, not just to the
+service.
 
-## What was NOT run
+## What I did not run
 
-- **No full image build.** `docker compose build` for `devbox:webtop` pulls in the
-  whole mise toolchain (multi-GB); that is the VPS's job. What was built instead
-  is the probe image in D: the base plus exactly the changed `COPY` and install
-  commands. Its apt behaviour is the same as the real build's first RUN, but the
-  mise/Dockerfile parts after it were not executed here.
-- **Verification step 4 (s6 `up` / no restarts over time) was not run** — it needs
-  a container of the full image under s6-overlay. The evidence for it is
-  indirect but strong: the process stays alive through the exact disconnect that
-  previously killed it (A vs C/D), so s6 has nothing to restart.
-- **No `.deb` fallback was needed**, so none was built: the pin works at build
-  time and `ttyd` stays the distro package.
-
-## Deliberately not changed
-
-- `ttyd` version (1.7.7-4build1) — the distro package is fine against a working
-  libwebsockets, so no version bump and no vendored/static binary.
-- Ports, volumes, networks, `working_dir`, `PUID`/`PGID`, the `sshd` service,
-  other services in `svcs/`.
-- The xtradeb PPA and its source file: other packages in the base may want it,
-  and the pin is scoped to two package names, so removing or disabling the PPA
-  would be a wider change with no benefit here.
-- No dingles issue was opened for this task (it arrived as a dispatched work
-  item, and the store in this worktree reports an incomplete issue working copy —
-  `dingles status`). The commit body names the defects instead of a `Refs:`
-  line. Add one on merge if the tracker needs it.
-
-## Residual risk
-
-The pin is version-string based: `4.3.5-3ubuntu1*`. If Ubuntu rebases
-libwebsockets to a new upstream version, the pin stops matching and the PPA build
-can win again (or a newer PPA upstream version would). The verification step that
-catches it is the `dpkg -l | grep libwebsockets` check — it is recorded in the
-preference file's comment so it is found when someone next rebuilds.
+- **No full image build** (as instructed: multi-GB). The probe image has the
+  two changed files and the same permissions, not the apt layer, mise setup or
+  the rest of `Dockerfile.devbox`.
+- **No real ttyd and no browser**: ttyd and `/usr/sbin/sshd` were stand-ins that
+  dump `env`/`pwd`; the evidence is the environment at the point just before
+  each `exec`, which is what the fix changes. The values handed to the real
+  binaries (`-p 7681 -W bash -l`, `-D -e`) are unchanged by this commit.
+- **Not tested on the live VPS container.** Verification ran in the probe
+  container with `-e PUID=1000 -e PGID=1000` and `/config` + `/workspace`
+  mounts, which matches the compose settings, but the deployed image has not
+  been rebuilt.
+- `sshd` was exercised only up to the `exec`; no connection was attempted
+  (openssh-server is not in the base probe image, which is also why the probe
+  had to create `/etc/ssh/sshd_config.d` — the real devbox image provides it by
+  installing the package).
