@@ -1,0 +1,24 @@
+# Prefer Ubuntu's libwebsockets build over the xtradeb PPA's.
+#
+# The webtop base image ships the xtradeb PPA (ppa.launchpadcontent.net/xtradeb/
+# apps) and its libwebsockets19t64 4.3.5-3xtradeb1.2604.1 wins apt's version
+# sort against Ubuntu's 4.3.5-3ubuntu1.1, so every install of the ttyd stack
+# picked the PPA build. That build segfaults inside libwebsockets'
+# connection-close path (lws_close_free_wsi_final, called from
+# libwebsockets-evlib_uv) as soon as any client disconnects - including a plain
+# `GET /token` - and s6 restarts ttyd in a loop.
+#
+# Same upstream version (4.3.5), different build: Ubuntu's does not crash.
+#
+# Pin-Priority 1001 beats any repository (max 990 for archive/security, 500 for
+# a PPA) and is above 1000, which is what tells apt to install this version even
+# when it is a downgrade. That covers three cases with one file: the image
+# build, a base image that already carries the PPA build, and an `apt-get
+# upgrade` inside a running container pulling the PPA build back in.
+#
+# If Ubuntu ever ships a libwebsockets rebuild under a different upstream
+# version, this pin silently stops matching and the PPA build returns - watch
+# `dpkg -l | grep libwebsockets` in a fix's verification.
+Package: libwebsockets19t64 libwebsockets-evlib-uv
+Pin: version 4.3.5-3ubuntu1*
+Pin-Priority: 1001

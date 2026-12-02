@@ -10,6 +10,14 @@
 # only login (owner decision, VPS ding-e6bf9159), and `abc` is passwordless
 # sudo inside the container either way, so app-level basic auth would only add
 # a popup that password managers cannot fill.
+# Start in the workspace, not in the s6 service directory. Without this, bash
+# inherits the longrun's cwd and users land in
+# /run/s6-rc:s6-rc-init:<id>/servicedirs/custom-svc-ttyd instead of the directory
+# the compose file sets as working_dir. /workspace only exists when the compose
+# bind mounts created it, so fall back to /config (always present, it is a VOLUME
+# and abc's home) rather than letting `set -e` kill the service.
 set -eu
+
+cd /workspace 2>/dev/null || cd /config
 
 exec s6-setuidgid abc ttyd -p 7681 -W bash -l
