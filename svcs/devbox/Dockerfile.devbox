@@ -16,6 +16,22 @@ FROM lscr.io/linuxserver/webtop:ubuntu-lxqt AS devbox
 ENV DEBIAN_FRONTEND=noninteractive \
     TZ=Etc/UTC
 
+# ---- apt preference: Ubuntu's libwebsockets, not the xtradeb PPA's ----
+# The base ships the xtradeb PPA, and its libwebsockets19t64 4.3.5-3xtradeb1.2604.1
+# outranks Ubuntu's 4.3.5-3ubuntu1.1, so a plain install takes the PPA build. That
+# build segfaults in libwebsockets' connection-close path
+# (__lws_close_free_wsi_final <- libwebsockets-evlib_uv) whenever a client
+# disconnects, even on a plain `GET /token`, so s6 restarts ttyd in a loop and the
+# browser shows "Press a key to reconnect". Upstream static ttyd builds are fine,
+# and so is the SAME apt ttyd linked against Ubuntu's libwebsockets: same 4.3.5,
+# different build. The preference file pins priority 1001 (beats every repo, and
+# >1000 forces a downgrade) so a rebuild or a runtime `apt-get upgrade` cannot
+# bring the PPA build back. Checked with `apt-cache rdepends --installed`: only
+# libwebsockets-evlib-uv depends on libwebsockets19t64 and only ttyd depends on
+# libwebsockets-evlib-uv, so the desktop stack does not link it at all.
+COPY svcs/devbox/apt/preferences.d/50-libwebsockets-ubuntu.pref \
+     /etc/apt/preferences.d/50-libwebsockets-ubuntu.pref
+
 # ---- Base dev tools (C/C++/build), networking, convenience ----
 # Carried over from the ubuntu:24.04 devbox image, minus what only made sense
 # there:
@@ -25,9 +41,14 @@ ENV DEBIAN_FRONTEND=noninteractive \
 #                              that installs the package with it
 #   gosu                       s6 drops privileges per service, no wrapper
 # plus ttyd, which this Ubuntu base packages (1.7.7) - no vendored binary.
+# --allow-downgrades, and the two libwebsockets packages named explicitly, are
+# what the preference file above needs: if a future base image already carries
+# the PPA build, this install moves it back to Ubuntu's (see the pin's comment).
+# Neither package is installed in today's base, so in practice both are simply
+# resolved to the pinned version as ttyd's dependencies.
 RUN set -eu \
     ; apt-get update \
-    ; apt-get install -y --no-install-recommends \
+    ; apt-get install -y --no-install-recommends --allow-downgrades \
         bash-completion \
         build-essential \
         ca-certificates \
@@ -46,6 +67,8 @@ RUN set -eu \
         iputils-ping \
         jq \
         less \
+        libwebsockets-evlib-uv \
+        libwebsockets19t64 \
         lsb-release \
         man-db \
         manpages-posix \
