@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/with-contenv sh
 # s6 longrun: devbox's OPTIONAL sshd, self-gated on START_SSHD=1.
 #
 # Off by default, and no port is published for it: the container is reached
@@ -11,7 +11,15 @@
 # a longrun whenever its script exits, so `exit 0` would be a one-second
 # restart loop that fills the container log. An idle unit keeps the service
 # graph quiet and listens on nothing.
+#
+# The shebang runs this script through `with-contenv` so the container
+# environment - HOME=/config above all - reaches it. Without that, $HOME was
+# empty here and the key below was written to `/.ssh`-relative paths instead of
+# abc's real home.
 set -eu
+
+# Empty even inside the container env; s6-setuidgid does not set them either.
+export USER=abc LOGNAME=abc
 
 if [ "${START_SSHD:-}" != "1" ]; then
     echo "devbox: START_SSHD is not 1 - sshd stays off (unit idle, no listener)"
