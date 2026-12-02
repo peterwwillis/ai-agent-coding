@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/with-contenv sh
 # s6 longrun: ttyd, the browser terminal, inside the SAME container as the
 # desktop - that is the whole point of the merge, so the shell in the browser
 # sees the desktop's $HOME, /workspace and mise toolchains.
@@ -16,7 +16,21 @@
 # the compose file sets as working_dir. /workspace only exists when the compose
 # bind mounts created it, so fall back to /config (always present, it is a VOLUME
 # and abc's home) rather than letting `set -e` kill the service.
+#
+# The shebang runs this script through `with-contenv` (LinuxServer's wrapper,
+# which execs s6-overlay's): s6 keeps the container environment
+# (HOME=/config, SHELL, LANG, PATH, HOSTNAME, TZ, ...) in
+# /run/s6/container_environment and only a service started through
+# with-contenv receives it. With a plain `#!/bin/sh` the browser shell saw an
+# almost empty env - no HOME, so `cd ~` landed in `/` and git/mise/pip/ssh all
+# lost their config and cache directories. HOME is deliberately NOT hard-coded
+# here: it comes from the container env, so PUID/PGID and the /config volume
+# stay the single source of truth.
 set -eu
+
+# USER and LOGNAME are empty even inside the container env; the shell `bash -l`
+# below is a dev shell and tools read them.
+export USER=abc LOGNAME=abc
 
 cd /workspace 2>/dev/null || cd /config
 
